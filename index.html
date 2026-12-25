@@ -2,18 +2,22 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Nya Hovås Life</title>
 <meta name="claude:search" content="A 3D open-world game in the browser, set in a real Swedish neighbourhood, Nya Hovås near Göteborg, rebuilt from OpenStreetMap streets and buildings. Drive a yellow supercar freely or against the clock, or make your own character and walk around: play tag, bounce on trampolines, throw snowballs, kick a football, dance, collect golden stars, pet cats and find ten lost cats, alone or together with friends invited to the page. Traffic, minimap, day and night, touch and keyboard controls.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Nya Hovås"><meta name="theme-color" content="#2b2430">
+<link rel="manifest" href="./app.webmanifest"><link rel="icon" type="image/png" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,800&display=swap">
 <style>
-:root{color-scheme:dark;--y:#ffd21f;--ink:#fff;--pane:rgba(22,20,26,.58)}
+:root{color-scheme:dark;--y:#ffd21f;--ink:#fff;--pane:rgba(22,20,26,.58);--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#d99a6c;overscroll-behavior:none}
 body{font:500 17px/1.25 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}#c{position:fixed;inset:0;width:100%;height:100%}
+#et,#eb{position:fixed;left:0;right:0;height:12px;pointer-events:none;display:none;background:#d99a6c}#et{top:-9px}#eb{bottom:-9px;background:#33201c}@supports(-webkit-touch-callout:none){#et,#eb{display:block}#c{height:100lvh}@media(display-mode:standalone){#et,#eb{display:none}}}
+#gone{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:30px;text-align:center;font-size:22px;font-weight:700;background:#1c2536;color:#fff}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
-#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.55)}
+#hud{position:fixed;inset:var(--st) var(--sr) var(--sb) var(--sl);pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.55)}
 #map{position:absolute;left:14px;top:14px;width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:#40543d}
 #where{position:absolute;left:144px;top:20px;right:120px}
 #street{font-size:23px;font-weight:700;line-height:1.05}
@@ -27,7 +31,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #spd span{display:block;margin-top:9px;font-size:18px}
 #rev{height:7px;width:150px;margin:11px 0 0 auto;background:rgba(0,0,0,.4);transform:skewX(-20deg)}#rev i{display:block;height:100%;width:0;background:var(--y)}
 #toast{position:absolute;left:0;right:0;top:27%;text-align:center;font:italic 800 38px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--y);opacity:0;transition:opacity .25s}
-#touch{position:fixed;inset:auto 0 0 0;height:210px;pointer-events:none;display:none}
+#touch{position:fixed;inset:auto var(--sr) var(--sb) var(--sl);height:210px;pointer-events:none;display:none}
 .t #touch{display:block}.t #spd{bottom:218px;right:18px}.t #spd b{font-size:56px}.t #rev{width:110px}
 #steer{position:absolute;left:14px;bottom:34px;width:min(47vw,240px);height:104px;border-radius:52px;background:var(--pane);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
 #steer::before,#steer::after{content:"";position:absolute;top:42px;width:15px;height:15px;border:solid rgba(255,255,255,.75);border-width:3px 0 0 3px}
@@ -37,7 +41,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .p.on{background:rgba(255,255,255,.45)!important}
 #gas{right:14px;bottom:34px;width:84px;height:132px;background:var(--y)!important;color:#1c1700!important;border:0!important}#gas.on{background:#fff!important}
 #brk{right:108px;bottom:34px;width:72px;height:76px}#hb{right:108px;bottom:118px;width:72px;height:48px}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto;padding:22px 22px 30px;background:linear-gradient(transparent 30%,rgba(35,14,16,.78));text-shadow:0 2px 10px rgba(0,0,0,.4)}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto;padding:calc(22px + var(--st)) calc(22px + var(--sr)) calc(30px + var(--sb)) calc(22px + var(--sl));background:linear-gradient(transparent 30%,rgba(35,14,16,.78));text-shadow:0 2px 10px rgba(0,0,0,.4)}
 #start>div:not(#lang){width:100%;max-width:620px;margin:auto auto 0}
 h1{font:italic 800 clamp(58px,16vw,104px)/.8 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 .36em;text-wrap:balance}
 #start p{margin:0 0 18px;font-size:19px;max-width:30em}
@@ -45,9 +49,9 @@ h1{font:italic 800 clamp(58px,16vw,104px)/.8 "Barlow Condensed","Arial Narrow",s
 #go button{flex:1 1 150px;min-height:58px;border-radius:12px;font-size:22px;font-weight:700;background:var(--y);color:#1c1700;text-shadow:none}
 #go button+button{background:#fff}#go button#lap{flex:0 1 auto;padding:0 20px;background:rgba(255,255,255,.16);color:#fff}
 #bar{height:58px;border-radius:12px;background:rgba(0,0,0,.4);overflow:hidden;position:relative}#bar i{position:absolute;inset:0;width:4%;background:var(--y);transition:width .2s}#bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:700}
-#lang{position:absolute;top:18px;right:18px;display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--pane)}#lang button{min-height:44px;padding:0 16px;border-radius:10px;font-size:18px;font-weight:700}#lang button[aria-pressed=true]{background:#fff;color:#1c1700;text-shadow:none}
+#lang{position:absolute;top:calc(18px + var(--st));right:calc(18px + var(--sr));display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--pane)}#lang button{min-height:44px;padding:0 16px;border-radius:10px;font-size:18px;font-weight:700}#lang button[aria-pressed=true]{background:#fff;color:#1c1700;text-shadow:none}
 body:has(#start:not([hidden])) #names{display:none}
-@media(max-width:760px){#start{padding-top:80px}}
+@media(max-width:760px){#start{padding-top:calc(80px + var(--st))}}
 #invite{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}#invite[hidden]{display:none}#invite button{min-height:48px;padding:0 20px;border-radius:12px;font-size:20px;font-weight:700;background:rgba(255,255,255,.16);color:#fff}#invite span{flex:1 1 240px;font-size:16px;user-select:text;overflow-wrap:anywhere}.lnk{width:100%;min-height:44px;font:inherit;font-size:15px}
 #bnight.off{opacity:.45}
 #cr{margin-top:10px;font-size:14px}#cr summary{display:inline-flex;align-items:center;min-height:44px;padding-right:16px;cursor:pointer;opacity:.7;list-style:none;text-decoration:underline;text-underline-offset:3px}#cr summary::-webkit-details-marker{display:none}
@@ -78,6 +82,7 @@ body:has(#start:not([hidden])) #names{display:none}
 <div id="go" hidden><button id="walk"></button><button id="lap"></button></div>
 <claude-share style="display:inline-block;margin-top:12px"></claude-share><div id="invite" hidden><button></button><span role="status"></span></div><details id="cr"><summary></summary><div id="osm"></div></details>
 </div></div>
+<div id="et"></div><div id="eb"></div><div id="gone" hidden></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <script type="module" src="./js/game.js"></script>
 </body></html>

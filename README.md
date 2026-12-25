@@ -46,7 +46,7 @@ Then open <http://localhost:8000>. An internet connection is needed, because thr
 | C, N, M | Camera, night, sound | |
 | R | Back to the road | |
 
-On a touch screen, use the on-screen buttons.
+On a touch screen, use the on-screen buttons. For a full screen on an iPhone, open the game in Safari and choose Share, then Add to Home Screen.
 
 ## Multiplayer
 
