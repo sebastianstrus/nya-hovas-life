@@ -23,7 +23,7 @@ with sync_playwright() as p:
     T_('walk','#walk');sim(3);ok(T+'editor opens',ev('return P.edit&&!$("ed").hidden'))
     # every choice in the wardrobe
     g.fill('#myname','Zoë 12345 fuck');cnt=0
-    for t in range(4):
+    for t in range(5):
       T_('tab','#ed nav button:nth-child(%d)'%(t+1));k=g.locator('#edr button:not([disabled])').count()
       for i in range(k):
         q=g.locator('#edr button:not([disabled])')

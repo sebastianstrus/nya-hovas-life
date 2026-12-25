@@ -11,7 +11,7 @@ A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Dr
 - **A real place:** streets, buildings, trees and hills come from open map, aerial and height data; landmarks were modelled after photographs
 - **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night
 - **On foot:** walk, run, jump and dance, talk to neighbours and bring ten lost cats home
-- **Your own character:** name, hair, clothes and accessories
+- **Your own character:** name, hair, clothes, accessories and the colour of your car
 - **Playing together:** tag, football, snowballs and high fives with everyone online or just your friends (see [Multiplayer](#multiplayer))
 - **English and Swedish**, switched on the start screen
 

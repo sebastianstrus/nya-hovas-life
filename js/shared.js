@@ -15,8 +15,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c }) {
   const awake = (p, k) => clock - max(p[k] ?? -9, p.since ?? -9) < 3;
   let host = true, lead = null;
 
-  const spots = () => [c, ...[...pals().values()].filter(p => p.m === 'd')];
-  TF.env.others = () => P ? [...pals().values()].filter(p => p.m === 'd') : [];
+  TF.env.others = () => P ? [...pals().values()] : []; // cars brake for everybody, on foot or driving
 
   /* ---- breaking and mending ---- */
   const isDown = id => id >= LAMP ? !!lamps[id - LAMP]?.t : !!BR.items[id]?.hit, exists = id => Number.isInteger(id) && id >= 0 && (id >= LAMP ? id - LAMP < lamps.length : id < BR.items.length);
