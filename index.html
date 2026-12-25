@@ -12,7 +12,9 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#d99a6c;overscroll-behavior:none}
 body{font:500 17px/1.25 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{display:block}#c{position:fixed;inset:0;width:100%;height:100%}
-#et,#eb{position:fixed;left:0;right:0;height:12px;pointer-events:none;display:none;background:#d99a6c}#et{top:-9px}#eb{bottom:-9px;background:#33201c}@supports(-webkit-touch-callout:none){#et,#eb{display:block}#c{height:100lvh}@media(display-mode:standalone){#et,#eb{display:none}}}
+/* see `size` in game.js: a page a little taller than the window, so that Safari shows the picture behind its bars */
+#tall{width:1px;height:0}html.bleed,html.bleed body{height:auto;overflow:visible;background:#0c0e12}.bleed #c{position:absolute;inset:0 auto auto 0}
+#fs{margin-top:12px;font-size:17px}#fs[hidden]{display:none}#fs summary{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:12px;font-size:20px;font-weight:700;background:rgba(255,255,255,.16);cursor:pointer;list-style:none}#fs summary::-webkit-details-marker{display:none}#fs ol{margin:12px 0 4px;padding-left:24px}#fs li{margin:6px 0}
 #gone{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:30px;text-align:center;font-size:22px;font-weight:700;background:#1c2536;color:#fff}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -80,9 +82,9 @@ body:has(#start:not([hidden])) #names{display:none}
 <p id="keys"></p>
 <div id="bar"><i></i><span></span></div>
 <div id="go" hidden><button id="walk"></button><button id="lap"></button></div>
-<claude-share style="display:inline-block;margin-top:12px"></claude-share><div id="invite" hidden><button></button><span role="status"></span></div><details id="cr"><summary></summary><div id="osm"></div></details>
+<claude-share style="display:inline-block;margin-top:12px"></claude-share><div id="invite" hidden><button></button><span role="status"></span></div><details id="fs" hidden><summary></summary><ol></ol></details><details id="cr"><summary></summary><div id="osm"></div></details>
 </div></div>
-<div id="et"></div><div id="eb"></div><div id="gone" hidden></div>
+<div id="tall"></div><div id="gone" hidden></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 <script type="module" src="./js/game.js"></script>
 </body></html>
