@@ -2,6 +2,8 @@
 
 A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Drive around it, get out of the car and find ten lost cats. It runs in the browser on computers and phones.
 
+**[Play in the browser](https://sebastianstrus.com/nya-hovas-life/)** (single player) or **[play the claude.ai version](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE)** (multiplayer for invited friends)
+
 ![Driving on Hovås Allé](docs/driving.jpg)
 
 ## Features
@@ -48,7 +50,7 @@ On a touch screen, use the on-screen buttons.
 
 ## Multiplayer
 
-Players see each other through the `room` service of claude.ai, so it works only in the version published there. Anywhere else, including on your own computer, the game runs in single player.
+Players see each other through the `room` service of claude.ai, so it works only in the [version published there](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE), for signed-in players the owner has invited. Anywhere else, including GitHub Pages and your own computer, the game runs in single player.
 
 To host multiplayer yourself, replace `connect()` in `js/party.js` with a client for your own server, for example over WebSocket. It returns `{ send(state) }`, and calls `onPeers(list, me)` and `onState(connected)`. The rest of the game stays unchanged.
 
@@ -89,3 +91,9 @@ They need no graphics card, so they take a few minutes. Only `test_buttons.py` c
 - [three.js](https://threejs.org), MIT
 
 Façades and shop positions are approximate. A hobby project, not affiliated with any business shown.
+
+## License
+
+Copyright (c) 2026 Sebastian Strus. All rights reserved.
+
+The code is public for viewing only. You may not use, copy, modify or distribute it without written permission. Map data, terrain, the aerial photo and the car model keep their own licenses. See [LICENSE](LICENSE).

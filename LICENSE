@@ -1,0 +1,28 @@
+Copyright (c) 2026 Sebastian Strus. All rights reserved.
+
+This source code and all accompanying materials are published for viewing only.
+
+No permission is granted to use, copy, modify, merge, publish, distribute,
+sublicense or sell any part of this project, or to create derivative works
+from it, without prior written permission from the copyright holder.
+
+Viewing and forking this repository within GitHub, as allowed by the GitHub
+Terms of Service, does not grant any further rights.
+
+The terms above do not apply to third-party material, which remains under its
+own licenses:
+
+- Map data in assets/ derived from OpenStreetMap: (c) OpenStreetMap
+  contributors, Open Database License (ODbL) 1.0,
+  https://www.openstreetmap.org/copyright
+- Terrain data: (c) Lantmateriet (lidar), tiles (c) Mapterhorn,
+  https://mapterhorn.com/attribution
+- Aerial photo: Goteborgs Stad, CC0
+- Car model in assets/hero.json: "Car Concept" by Eric Chadwick,
+  (c) Darmstadt Graphics Group, CC BY 4.0, simplified and recoloured,
+  logos removed, https://creativecommons.org/licenses/by/4.0/
+- three.js (MIT) and the Barlow Condensed typeface (SIL Open Font License):
+  loaded from public CDNs, not included in this repository
+
+THIS PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE COPYRIGHT
+HOLDER IS NOT LIABLE FOR ANY CLAIM OR DAMAGES ARISING FROM IT.
