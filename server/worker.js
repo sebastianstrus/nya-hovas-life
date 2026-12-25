@@ -7,7 +7,7 @@ const allowed = (origin, env) => String(env.ALLOWED_ORIGINS || '').split(',').ma
 
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url), room = url.pathname.match(/^\/room\/([a-z0-9]{12})$/);
+    const url = new URL(req.url), room = url.pathname.match(/^\/room\/([a-z0-9]{12}|public-(?:[1-9]|1\d|20))$/);
     if (!room) return new Response(url.pathname === '/' ? 'Nya Hovås Life room server is running' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket expected', { status: 426 });
     if (!allowed(req.headers.get('Origin'), env)) return new Response('Origin not allowed', { status: 403 });
@@ -33,7 +33,7 @@ export class Room extends DurableObject {
       else others.push(a);
     }
     this.ctx.acceptWebSocket(server);
-    if (others.length >= MAX_PLAYERS) { server.close(4001, 'full'); return new Response(null, { status: 101, webSocket: client }); }
+    if (others.length >= MAX_PLAYERS) { server.send('{"t":"full"}'); server.close(4001, 'full'); return new Response(null, { status: 101, webSocket: client }); }
     server.serializeAttachment({ id, key, at: Date.now(), s: null });
     server.send(JSON.stringify({ t: 'hi', id, peers: others.filter(a => a.s).map(a => ({ id: a.id, s: JSON.parse(a.s) })) }));
     return new Response(null, { status: 101, webSocket: client });

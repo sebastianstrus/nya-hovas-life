@@ -12,7 +12,7 @@ A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Dr
 - **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night
 - **On foot:** walk, run, jump and dance, talk to neighbours and bring ten lost cats home
 - **Your own character:** name, hair, clothes and accessories
-- **Playing together:** tag, football, snowballs and high fives with friends (see [Multiplayer](#multiplayer))
+- **Playing together:** tag, football, snowballs and high fives with everyone online or just your friends (see [Multiplayer](#multiplayer))
 - **English and Swedish**, switched on the start screen
 
 | On foot | Meadow by Klåvavägen |
@@ -50,9 +50,11 @@ On a touch screen, use the on-screen buttons.
 
 ## Multiplayer
 
-Up to 12 friends can meet on foot. Press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no public lobby, no chat and no account, and the server stores nothing.
+Everyone who opens the game meets the others who are playing, up to 12 in one game; when it is full, the next one opens. Players in the public game have made-up names, and their own names never leave their browser. **Play with everyone** in the Friends panel switches it off.
 
-A small relay in `server/` passes each player's position and moves on to the others. It runs on Cloudflare Workers, and the free plan is enough for playing with friends. To set it up:
+To play in private, press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no chat and no account, and the server stores nothing.
+
+A small relay in `server/` passes each player's position and moves on to the others. It runs on Cloudflare Workers, and the free plan is enough for a small number of players. To set it up:
 
 ```bash
 cd server
