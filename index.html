@@ -3,17 +3,17 @@
 <title>Nya Hovås Life</title>
 <meta name="claude:search" content="A 3D open-world game in the browser, set in a real Swedish neighbourhood, Nya Hovås near Göteborg, rebuilt from OpenStreetMap streets and buildings. Drive a yellow supercar freely or against the clock, or make your own character and walk around: play tag, bounce on trampolines, throw snowballs, kick a football, dance, collect golden stars, pet cats and find ten lost cats, alone or together with friends invited to the page. Traffic, minimap, day and night, touch and keyboard controls.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Nya Hovås"><meta name="theme-color" content="#2b2430">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nya Hovås"><meta name="theme-color" content="#0c0e12">
 <link rel="manifest" href="./app.webmanifest"><link rel="icon" type="image/png" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,800&display=swap">
 <style>
 :root{color-scheme:dark;--y:#ffd21f;--ink:#fff;--pane:rgba(22,20,26,.58);--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#d99a6c;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c0e12;overscroll-behavior:none}
 body{font:500 17px/1.25 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-canvas{display:block}#c{position:fixed;inset:0;width:100%;height:100%}
+canvas{display:block}#c{position:fixed;inset:0;width:100%;height:100%;background:#d99a6c}
 /* see `size` in game.js: a page a little taller than the window, so that Safari shows the picture behind its bars */
-#tall{width:1px;height:0}html.bleed,html.bleed body{height:auto;overflow:visible;background:#0c0e12}.bleed #c{position:absolute;inset:0 auto auto 0}
+#tall{width:1px;height:0}html.bleed,html.bleed body{height:auto;overflow:visible}.bleed #c{position:absolute;inset:0 auto auto 0}
 #fs{margin-top:12px;font-size:17px}#fs[hidden]{display:none}#fs summary{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:12px;font-size:20px;font-weight:700;background:rgba(255,255,255,.16);cursor:pointer;list-style:none}#fs summary::-webkit-details-marker{display:none}#fs ol{margin:12px 0 4px;padding-left:24px}#fs li{margin:6px 0}
 #gone{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:30px;text-align:center;font-size:22px;font-weight:700;background:#1c2536;color:#fff}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}

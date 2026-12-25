@@ -43,7 +43,11 @@ cam.frame=(dx,dy)=>{if(mt||mb||dx||dy)cam.setViewOffset(cam.vw,cam.vh,dx,dy-mt,c
 const settleScroll=()=>{if(!mt||document.activeElement?.tagName=='INPUT')return;if(abs(scrollY-mt)>1)scrollTo(0,mt)};
 const size=()=>{const on=bleed&&innerHeight>innerWidth;mt=on?80:0;mb=on?140:0;const w=innerWidth,h=innerHeight,el=$('c');cam.vw=w;cam.vh=h;el.style.height=on?h+mt+mb+'px':'';$('tall').style.height=on?h+mt+mb+'px':'0';settleScroll();
  if(on&&abs(scrollY-mt)>2&&document.readyState=='complete'){bleed=false;document.documentElement.classList.remove('bleed');return size()}
- R.setPixelRatio(ratio);R.setSize(w,h+mt+mb,false);cam.aspect=w/h;cam.frame(0,0);cam.updateProjectionMatrix()};addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));addEventListener('load',size);addEventListener('scroll',settleScroll,{passive:true});addEventListener('focusout',()=>setTimeout(settleScroll,120));size();
+ R.setPixelRatio(ratio);R.setSize(w,h+mt+mb,false);cam.aspect=w/h;cam.frame(0,0);cam.updateProjectionMatrix()};addEventListener('resize',size);addEventListener('orientationchange',()=>setTimeout(size,250));addEventListener('load',size);addEventListener('scroll',settleScroll,{passive:true});addEventListener('focusout',()=>setTimeout(settleScroll,120));
+/* Opened from the Home Screen, iOS can leave the page shifted by the height of the status bar: it looks right, but every tap lands that much too low.
+   The shift shows as a visual viewport that is not at the top. Going back to the origin undoes it; iOS settles over some frames, so look a few times. */
+const unshift=(n=12)=>{const v=window.visualViewport;if(!standalone||!v)return;if(document.activeElement?.tagName!='INPUT'&&(v.offsetTop>1||abs(document.body.getBoundingClientRect().top)>1||scrollY)){scrollTo(0,1);scrollTo(0,0)}if(n>0)setTimeout(unshift,120,n-1)};
+for(const e of['load','pageshow','resize','orientationchange','focusout'])addEventListener(e,()=>unshift());window.visualViewport?.addEventListener('resize',()=>unshift());document.addEventListener('visibilitychange',()=>unshift());unshift();size();
 const sunDir=new T.Vector3(.27,.6,.74).normalize();
 const skyU={top:{value:new T.Color()},mid:{value:new T.Color()},low:{value:new T.Color()},sun:{value:sunDir},glow:{value:new T.Color()},night:{value:0}};
 const skyMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:skyU,
