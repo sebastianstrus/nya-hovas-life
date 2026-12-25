@@ -10,6 +10,12 @@ const allowed = (origin, env) => String(env.ALLOWED_ORIGINS || '').split(',').ma
 const KINDS = { lap: [27, 900, 'ASC'], jump: [1, 30, 'DESC'], drift: [15, 5000, 'DESC'] }, KEEP = 200;
 const week = () => Math.floor((Date.now() / 864e5 + 3) / 7); // weeks begin on Monday
 
+/* the weather in Nya Hovås right now, the same for everybody */
+async function weather(req, env) {
+  const origin = req.headers.get('Origin'); if (!allowed(origin, env)) return new Response('Origin not allowed', { status: 403 }); if (req.method !== 'GET') return new Response('GET expected', { status: 405 });
+  const r = await env.BOARD.get(env.BOARD.idFromName('all')).weather(); return new Response(JSON.stringify(r || { error: 'no report' }), { status: r ? 200 : 503, headers: { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Cache-Control': 'public, max-age=240', 'Content-Type': 'application/json' } });
+}
+
 async function scores(req, env, url) {
   const origin = req.headers.get('Origin'), head = { 'Access-Control-Allow-Origin': origin || '', Vary: 'Origin', 'Cache-Control': 'no-store', 'Content-Type': 'application/json' }, no = (status, error) => new Response(JSON.stringify({ error }), { status, headers: head });
   if (!allowed(origin, env)) return new Response('Origin not allowed', { status: 403 });
@@ -31,6 +37,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/scores') return scores(req, env, url);
+    if (url.pathname === '/weather') return weather(req, env);
     const room = url.pathname.match(/^\/room\/([a-z0-9]{12}|public-(?:[1-9]|1\d|20))$/);
     if (!room) return new Response(url.pathname === '/' ? 'Nya Hovås Life room server is running' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket expected', { status: 426 });
@@ -87,6 +94,16 @@ export class Board extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql; this.rate = new Map();
     this.sql.exec('CREATE TABLE IF NOT EXISTS s (d TEXT, w INTEGER, id TEXT, v REAL, day INTEGER, PRIMARY KEY (d, w, id)) WITHOUT ROWID');
+  }
+
+  /* asked for at most every ten minutes (every two after a failure); a report older than three hours is not used */
+  async weather() {
+    const now = Date.now(); if (this.wx && now - this.wx.at < 6e5) return this.wx; if (this.asked && now - this.asked < 12e4 && !this.asking) return this.wx && now - this.wx.at < 108e5 ? this.wx : null;
+    this.asked = now; this.asking ||= (async () => { try {
+      const r = await fetch((this.env.WEATHER_URL || 'https://api.open-meteo.com') + '/v1/forecast?latitude=57.6&longitude=11.95&current=temperature_2m,precipitation,snow_depth,weather_code,cloud_cover,wind_speed_10m&hourly=precipitation&past_hours=3&forecast_hours=1&wind_speed_unit=ms&timezone=GMT', { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'nya-hovas-life (sebastianstrus.com)' } }); if (!r.ok) throw new Error(r.status);
+      const j = await r.json(), c = j.current, n = v => typeof v === 'number' && isFinite(v), wet = (j.hourly?.precipitation || []).filter(n).reduce((a, b) => a + b, 0); if (![c.temperature_2m, c.weather_code, c.cloud_cover, c.wind_speed_10m].every(n)) throw new Error('report');
+      this.wx = { at: Date.now(), temp: c.temperature_2m, code: c.weather_code, cloud: c.cloud_cover, wind: c.wind_speed_10m, depth: n(c.snow_depth) ? c.snow_depth : 0, damp: wet > .2 ? 1 : 0 };
+    } catch { } finally { this.asking = null; } })(); await this.asking; return this.wx && Date.now() - this.wx.at < 108e5 ? this.wx : null;
   }
 
   /* 40 questions at once from one address, then one every two seconds; kept in memory only */

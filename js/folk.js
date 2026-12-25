@@ -1,6 +1,7 @@
 /* People and cats on foot. Every figure is a small skeleton whose parts are drawn as instanced meshes,
    so a street full of walkers costs about twenty draw calls. Units are metres, figures face +z. */
 import * as T from 'three';
+import { dry } from './weather.js';
 import { join } from './street.js';
 const { sin, cos, abs, min, max, PI, floor } = Math;
 const X = new T.Matrix4(), Y = new T.Matrix4(), E = new T.Euler(), V = new T.Vector3(), Q = new T.Quaternion(), ONE = new T.Vector3(1, 1, 1), Z0 = new T.Matrix4().makeScale(0, 0, 0);
@@ -37,7 +38,8 @@ const MOVES = {
 };
 export const MOVE_TIME = { wave: 3, dance: 1e9, cheer: 3, clap: 3, laugh: 3, sit: 1e9, wheel: 1.05, robot: 1e9, five: 1.1, shove: .6, toss: .5, oops: 1.75, ride: 1e9 };
 
-export function createFolk({ S, std, touch }, nPeople, nCats) {
+export function createFolk({ S, std: std0, touch }, nPeople, nCats) {
+  const std = o => dry(std0(o));
   const mesh = (g, mat, n) => { const m = new T.InstancedMesh(g, mat, n); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.visible = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); for (let i = 0; i < n; i++) { m.setMatrixAt(i, Z0); m.setColorAt(i, new T.Color(1, 1, 1)); } S.add(m); return m; };
   const cloth = std({ vertexColors: true, roughness: .88 }), skinM = std({ vertexColors: true, roughness: .62 }), hairM = std({ vertexColors: true, roughness: .75 }), leather = std({ vertexColors: true, roughness: .5 });
   const N = nPeople, two = N * 2;

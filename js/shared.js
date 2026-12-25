@@ -5,9 +5,9 @@
 const { abs, min, max, hypot, floor, round, sin, cos, atan2 } = Math;
 const LAMP = 20000, r1 = v => round(v * 10) / 10, r2 = v => round(v * 100) / 100, wrap = a => atan2(sin(a), cos(a));
 const nums = (s, most) => typeof s === 'string' ? s.slice(0, 900).split(';').slice(0, most).map(q => q.split(',').map(Number)).filter(a => a.length && a.every(Number.isFinite)) : [];
-const okPos = (x, z) => abs(x) < 1000 && abs(z) < 1000;
+const okPos = (x, z) => abs(x) < 1000 && abs(z) < 1000, near0 = (q, x, z) => Number.isFinite(x) && Number.isFinite(z) && hypot(x - q.home[0], z - q.home[1]) < 150;
 
-export function createShared({ BR, TF, lamps, knock, stand, c }) {
+export function createShared({ BR, TF, lamps, knock, stand, c, LOT, lotSet }) {
   let P = null, W = null, born = floor(Date.now() / 1000), wall = 0, clock = 0; const now = () => clock;
   const pals = () => P.pals, brokenAt = new Map(), mine = [], queue = [];
   const senior = (u, id) => u < born || u === born && id < P.id();
@@ -15,7 +15,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c }) {
   const awake = (p, k) => clock - max(p[k] ?? -9, p.since ?? -9) < 3;
   let host = true, lead = null;
 
-  TF.env.others = () => P ? [...pals().values()] : []; // cars brake for everybody, on foot or driving
+  TF.env.others = () => { const L = LOT.filter(p => p.moved && p.shift); return P ? [...pals().values(), ...L] : L; }; // cars brake for everybody, on foot or driving, and for parked cars that were pushed into the road
 
   /* ---- breaking and mending ---- */
   const isDown = id => id >= LAMP ? !!lamps[id - LAMP]?.t : !!BR.items[id]?.hit, exists = id => Number.isInteger(id) && id >= 0 && (id >= LAMP ? id - LAMP < lamps.length : id < BR.items.length);
@@ -27,7 +27,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c }) {
   const reset = () => { if (P && pals().size) return false; for (const id of [...brokenAt.keys()]) if (id < LAMP) brokenAt.delete(id); queue.length = 0; return true; };
 
   /* ---- what goes out with my own state ---- */
-  let ci = 0, bi = 0, ni = 0, beat = 0;
+  let ci = 0, bi = 0, ni = 0, li = 0, beat = 0;
   const cars = n => { const o = [], L = TF.cars; let k = 0; const odd = L.filter(t => t.hit > 0 || abs(t.ox) + abs(t.oz) > .6); for (let i = 0; i < min(3, odd.length); i++) { const t = odd[(beat + i) % odd.length]; o.push([t.i, r1(t.s), r1(t.cv), r2(t.x), r2(t.z), r2(wrap(t.a)), t.hit > 0 ? 1 : 0].join()); } while (o.length < n && k++ < L.length) { const t = L[ci = (ci + 1) % L.length]; if (!odd.includes(t)) o.push([t.i, r1(t.s), r1(t.cv)].join()); } return o.join(';'); };
   const list = () => { const ids = [...brokenAt.keys()].sort((a, b) => a - b), at = ids.filter(i => i >= bi).slice(0, 25), end = at.length < 25, o = [bi, end ? 99999 : at[at.length - 1], ...at].join(); bi = end ? 0 : at[at.length - 1] + 1; return o; };
   const walkers = n => { const L = [...W.peds, ...P.kids.filter(k => hypot(k.x - W.me.x, k.z - W.me.z) < 120)], o = []; for (let i = 0; i < min(n, L.length); i++) { const p = L[ni = (ni + 1) % L.length], id = p.kid != null ? 100 + p.kid : p.i; o.push(p.kid == null && !p.on ? '' + id : [id, r1(p.x), r1(p.z), r2(wrap(p.h)), r1(p.v), P.moves.indexOf(p.mv?.k)].join()); } return o.join(';'); };
@@ -35,7 +35,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c }) {
   const out = room => {
     const o = { u: born }; if (!pals().size) return o; beat++; const fit = (k, v) => { if (v && JSON.stringify(o).length + v.length + 8 < room) o[k] = v; };
     const k = mine.slice(0, 10); if (k.length) { fit('K', k.map(q => q.s).join(';')); if (o.K) for (const q of k) q.t ||= clock; }
-    if (host) { fit('T', cars(5)); if (beat % 3 === 0) fit('B', list()); }
+    if (host) { fit('T', cars(5)); if (beat % 3 === 0) fit('B', list()); if (beat % 3 === 1) { const m = LOT.filter(p => p.moved && !p.on), o = []; for (let i = 0; i < min(4, m.length); i++) { const p = m[li = (li + 1) % m.length]; o.push([p.i, r2(p.x), r2(p.z), r2(wrap(p.h))].join()); } fit('L', o.join(';')); } }
     if (W.on && !lead) fit('N', walkers(4)); return o;
   };
   const busy = () => pals().size > 0 && (host || mine.length > 0 || W.on && !lead);
@@ -46,6 +46,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c }) {
     for (const [id, vx, vz, side] of nums(s.K, 10)) if (exists(id) && !isDown(id)) down(id, vx, vz, side);
     if (s.T) { p.tAt = clock; if (p === boss()) for (const r of nums(s.T, 8)) car(r); }
     if (s.B && p === boss()) ledger(nums(s.B, 1)[0]);
+    if (s.L && p === boss()) for (const [i, x, z, a] of nums(s.L, 4)) { const q = LOT[i]; if (q && !q.on && a != null && near0(q, x, z) && clock - (q.told ?? -9) > 2 && (hypot(q.x - x, q.z - z) > .15 || abs(wrap(q.h - a)) > .05)) lotSet(q, x, z, a); }
     if (s.N) { p.nAt = clock; if (W.on && p === guide()) for (const r of nums(s.N, 8)) person(r); }
   };
   const down = (id, vx = 0, vz = 0, side = 0) => { vx = max(-40, min(40, vx)); vz = max(-40, min(40, vz)); side = max(-3, min(3, side)); if (id >= LAMP) knock(id - LAMP, vx, vz); else BR.hit(id, vx, vz, side, true); broke(id, vx, vz, side, true); };
@@ -62,6 +63,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c }) {
   /* messages about one thing that has just happened */
   const act = a => {
     if (a.k === 'bump') { const t = TF.cars[a.c]; if (t && okPos(a.x, a.z) && [a.a, a.u, a.w, a.r].every(Number.isFinite)) TF.bump(t, a.x, a.z, a.a, max(-30, min(30, a.u)), max(-30, min(30, a.w)), max(-4, min(4, a.r))); }
+    else if (a.k === 'lot') { const q = LOT[a.c]; if (q && near0(q, a.x, a.z) && [a.a, a.u, a.w, a.r].every(Number.isFinite)) { lotSet(q, a.x, a.z, a.a); Object.assign(q, { vx: max(-30, min(30, a.u)), vz: max(-30, min(30, a.w)), w: max(-4, min(4, a.r)), on: true, moved: true, told: clock }); } }
     else if (a.k === 'clr' && okPos(a.x, a.z)) TF.clearAt(a.x, a.z);
     else if (a.k === 'np') { const o = a.c >= 100 ? P.kids[a.c - 100] : W.peds[a.c]; if (o && W.on && (o.kid != null || o.on)) P.tumble(o, a.x === 0 && a.z === 0 ? 1 : +a.x || 0, +a.z || 0); }
     else if (a.k === 'na') { const o = W.peds[a.c]; if (o && o.on && !lead) { o.wait = 6; o.face = 0; o.wave = 1; } }

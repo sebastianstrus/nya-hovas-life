@@ -83,7 +83,7 @@ export function createFX(R, { ao = true, samples = 4 } = {}) {
     R.autoClear = false;
     for (let i = mips.length - 1; i > 0; i--) { const u = upM.uniforms; u.t.value = mips[i].texture; u.px.value.set(1 / mips[i].width, 1 / mips[i].height); draw(upM, mips[i - 1]); }
     R.autoClear = clear;
-    const o = outM.uniforms; o.t.value = main.texture; o.ao.value = aoA?.texture; o.bl.value = mips[0].texture; o.px.value.set(1 / W, 1 / H); o.useAO.value = ao ? 1 : 0; o.bloom.value = night ? .1 : .055; o.ex.value = R.toneMappingExposure; o.night.value = night ? 1 : 0;
+    const o = outM.uniforms; o.t.value = main.texture; o.ao.value = aoA?.texture; o.bl.value = mips[0].texture; o.px.value.set(1 / W, 1 / H); o.useAO.value = ao ? 1 : 0; o.bloom.value = .055 + .045 * night; o.ex.value = R.toneMappingExposure; o.night.value = night;
     draw(outM, null);
     R.shadowMap.autoUpdate = shadows;
   }

@@ -5,7 +5,7 @@ import * as T from 'three';
 const { sin, cos, sqrt, abs, min, max, hypot, PI, floor } = Math;
 
 /* atlas 2048x1024, top row: fir branch | broad leaves | pine needles | birch twigs; white patch bottom left for bark */
-export function floraAtlas(cv, rnd) {
+export function floraAtlas(cv, rnd, sea = {}) {
   return cv(2048, 1024, g => {
     g.clearRect(0, 0, 2048, 1024);
     const needle = (x, y, a, l, v, w, t = .92) => { g.strokeStyle = `rgb(${v},${v},${v * t | 0})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + cos(a) * l, y + sin(a) * l); g.stroke(); };
@@ -18,10 +18,15 @@ export function floraAtlas(cv, rnd) {
     for (let k = 0; k < 24; k++) { const a = rnd() * 6.283, q = sqrt(rnd()) * 175, cx = 1280 + cos(a) * q, cy = 256 + sin(a) * q, t = 60 + k * 4; for (let i = 0; i < 90; i++) needle(cx, cy, rnd() * 6.283, 34 + rnd() * 28, t + rnd() * 85 | 0, 2.8, .96); }
     // birch: thin hanging twigs with small leaves
     for (let k = 0; k < 26; k++) { let x = 1560 + rnd() * 464, y = 20 + rnd() * 150, dx = (rnd() - .5) * 3; const n = 24 + rnd() * 22; g.strokeStyle = '#5c5148'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y); const L = []; for (let i = 0; i < n; i++) { x += dx; y += 7.6; dx *= .95; g.lineTo(x, y); if (y < 486) L.push([x, y]); } g.stroke(); for (const [a, b] of L) for (const s of [1, -1]) if (a > 1552 && a < 2032) leaf(a + s * (6 + rnd() * 7), b + rnd() * 6, 1.57 - s * (.7 + rnd() * .5), 9 + rnd() * 3, 7, 105 + rnd() * 125, .95 + rnd() * .15); }
+    /* bare twigs for the winter, below: a crown piece of an oak or maple, and the hanging twigs of a birch */
+    { let q = 99; const r = () => (q = q * 16807 % 2147483647) / 2147483647, st = (x, y, a, l, w, v) => { g.strokeStyle = `rgb(${v},${v * .97 | 0},${v})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); const mx = x + cos(a) * l * .5, my = y + sin(a) * l * .5, b = a + (r() - .5) * .5, ex = mx + cos(b) * l * .5, ey = my + sin(b) * l * .5; g.lineTo(mx, my); g.lineTo(ex, ey); g.stroke(); return [ex, ey, b]; };
+      const grow = (x, y, a, l, w, d) => { const [ex, ey, b] = st(x, y, a, l, w, 130 + r() * 90 | 0); if (d > 0) for (let i = 0; i < 3; i++) grow(ex, ey, b + (i - 1) * .62 + (r() - .5) * .3, l * (.6 + r() * .2), max(2.4, w * .66), d - 1); };
+      for (let i = 0; i < 7; i++) grow(768, 768, i * .9 + r() * .4, 82, 7, 4);
+      for (let k = 0; k < 34; k++) { let x = 1555 + r() * 470, y = 524 + r() * 130, dx = (r() - .5) * 3; g.strokeStyle = `rgb(${140 + r() * 60 | 0},${120 + r() * 50 | 0},${140 + r() * 50 | 0})`; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, y); for (let i = 0; i < 40 && y < 1000; i++) { x += dx; y += 8; dx *= .95; g.lineTo(x, y); if (i % 6 === 3) { g.lineTo(x + (r() - .5) * 26, y + 22); g.moveTo(x, y); } } g.stroke(); } }
     g.fillStyle = '#fff'; g.fillRect(0, 880, 144, 144);
   });
 }
-const CELL = [[.004, .246, .504, .996], [.254, .496, .504, .996], [.504, .746, .504, .996], [.754, .996, .504, .996]];
+const CELL = [[.004, .246, .504, .996], [.254, .496, .504, .996], [.504, .746, .504, .996], [.754, .996, .504, .996], [.254, .496, .004, .496], [.754, .996, .004, .496]];
 
 /* alpha that keeps its coverage in the distance, soft edges through MSAA, and a breath of wind */
 export const wind = { value: 0 };
@@ -39,7 +44,7 @@ export function leafMaterial(m) {
   return m;
 }
 
-export function floraGeo(rnd, touch) {
+export function floraGeo(rnd, touch, sea = {}) {
   const mk = () => { const p = [], n = [], u = [], c = []; return {
     solid(g0, h) { const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); u.push(.03, .06); const k = new T.Color(typeof h === 'function' ? h(P.getY(i)) : h); c.push(k.r, k.g, k.b); } },
     card(v, cell, nf, col) { for (const t of [0, 1, 2, 0, 2, 3]) { p.push(...v[t]); n.push(...nf(v[t])); const [a, b, d, e] = CELL[cell]; u.push([a, b, b, a][t], [d, d, e, e][t]); const k = col(v[t]); c.push(k[0], k[1], k[2]); } },
@@ -53,8 +58,9 @@ export function floraGeo(rnd, touch) {
   for (let i = 0; i < R0; i++) { const t = i / R0, y = .75 + (H - 1.1) * t ** .9, L = (H - y) * .27 * (.88 + .12 * sin(i * 2.1)) + .3, m = t > .8 ? 5 : touch ? 7 : 9; for (let b = 0; b < m; b++) { const a = b / m * 6.283 + i * 1.13 + rnd() * .35, l = L * (.8 + rnd() * .35), w = l * .4, dr = .34 + .2 * (1 - t), dx = cos(a), dz = sin(a), tilt = b % 3 ? (rnd() - .5) * .8 : (rnd() < .5 ? 1 : -1) * (1 + rnd() * .4), P = (d, o) => [dx * d - dz * o * cos(tilt), y - d * dr + (d / l) ** 2 * l * .16 + o * sin(tilt), dz * d + dx * o * cos(tilt)]; s.card([P(0, -w), P(l, -w), P(l, w), P(0, w)], 0, q => norm(q[0] * .85, .62, q[2] * .85), firC); } }
   for (const a of [0, 2.1, 4.2]) { const dx = cos(a) * .32, dz = sin(a) * .32; s.card([[-dx, H - 1.4, -dz], [dx, H - 1.4, dz], [dx, H + .2, dz], [-dx, H + .2, -dz]].map((v, i, A) => A[(i + 1) % 4]), 0, q => norm(q[0], .6, q[2]), firC); }
 
+  let gi = 0;
   /* leaf cards scattered over the shell of a cluster */
-  const cluster = (m, [x, y, z, r], n, cell, col, sz, flat = .8, Y0 = 2, Y1 = 9) => { const k = new T.Color(col); for (let i = 0; i < n; i++) { const a = rnd() * 6.283, h = 1 - 2 * (i + .5) / n, q = sqrt(1 - h * h), d = r * (.55 + .4 * rnd()), cx = x + cos(a) * q * d, cy = y + h * d * flat, cz = z + sin(a) * q * d, w = r * sz * (.8 + rnd() * .4); E.set((rnd() - .5) * 1.5, rnd() * 6.283, cell === 3 ? (rnd() - .5) * 1.1 : rnd() * 6.283); if (cell === 3) E.x *= .5; Q.setFromEuler(E); const t = .85 + rnd() * .3;
+  const cluster = (m, [x, y, z, r], n, cell0, col0, sz, flat = .8, Y0 = 2, Y1 = 9) => { const lf = Y0 === 2 || Y0 === 2.6, bare = lf && sea.bare, cell = bare ? cell0 === 3 ? 5 : 4 : cell0, k = new T.Color(bare ? cell0 === 3 ? 0x9c8a80 : 0x9a8f86 : lf && sea.gold ? cell0 === 3 ? 0xc9a13a : (gi++ % 3 ? 0xb9762c : 0xa8522a) : lf && sea.fresh ? col0 : col0); if (lf && sea.fresh) k.lerp(new T.Color(0x9fc04e), .55); for (let i = 0; i < n; i++) { const a = rnd() * 6.283, h = 1 - 2 * (i + .5) / n, q = sqrt(1 - h * h), d = r * (.55 + .4 * rnd()), cx = x + cos(a) * q * d, cy = y + h * d * flat, cz = z + sin(a) * q * d, w = r * sz * (.8 + rnd() * .4); E.set((rnd() - .5) * 1.5, rnd() * 6.283, cell0 === 3 ? (rnd() - .5) * 1.1 : rnd() * 6.283); if (cell0 === 3) E.x *= .5; Q.setFromEuler(E); const t = .85 + rnd() * .3; if (bare && i % 5 > 2) continue;
     m.card([[-w, -w], [w, -w], [w, w], [-w, w]].map(([X, Y]) => { V.set(X, Y, 0).applyQuaternion(Q); return [cx + V.x, cy + V.y, cz + V.z]; }), cell, v => { const g = norm(v[0], (v[1] - (Y0 + Y1) / 2) * .8 + 1, v[2]), c = norm(v[0] - x, v[1] - y + .3, v[2] - z); return norm(g[0] + c[0], g[1] + c[1], g[2] + c[2]); }, v => { const e = min(1, hypot(v[0] - x, (v[1] - y) / flat, v[2] - z) / r), l = t * (.3 + .4 * e + .32 * (v[1] - Y0) / (Y1 - Y0)) * (.82 + .18 * (v[1] - y) / r); return [k.r * l, k.g * l, k.b * l]; }); } };
 
   /* ---- Scots pine: bare orange trunk, layered crown ---- */

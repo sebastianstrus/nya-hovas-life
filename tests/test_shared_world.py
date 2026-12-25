@@ -51,7 +51,7 @@ with sync_playwright() as p:
   print('     largest message',[g.evaluate('window.big') for g in G],'bytes');ok('messages fit',all(g.evaluate('window.big')<1500 for g in G))
   # the leader leaves
   before=ev(B,T);A.evaluate('__bye()');A.close();G.remove(A);run(3);ok('the other one takes over without a jump',ev(B,'return g.SW.host') and sorted(((p[0]-q[0])**2+(p[1]-q[1])**2)**.5 for p,q in zip(before,ev(B,T)))[-2]<8);run(60);ok('and people keep walking',ev(B,'return W.peds.filter(p=>p.on&&p.path).length')>4)
-  B.click('#bnight');ok('alone the button works',ev(B,N));run(40);ok('and stays that way',ev(B,N));B.click('#bnight')
+  B.click('#bnight');B.click('#skyw [data-v=night]');run(3);ok('alone the button works',ev(B,N));run(40);ok('and stays that way',ev(B,N));B.click('#skyw [data-v=day]');B.click('#skyw header button')
   C=player();ev(C,'g.begin("free")');run(120);G2=[B,C];a,c=ev(B,hit),ev(C,hit);ok('the next newcomer gets it all as well',set(a)==set(c),(len(a),len(c)))
   # mending: nobody near for three minutes
   ev(B,'for(const [k,v] of g.SW.brokenAt)g.SW.brokenAt.set(k,v-400);W.quit();g.place({x:-400,z:-500,dx:0,dz:1})');ev(C,'g.place({x:-400,z:-480,dx:0,dz:1})');run(420);a,c=ev(B,hit),ev(C,hit);ok('things get mended for everybody',len(a)<45 and abs(len(a)-len(c))<=8,(len(a),len(c)))

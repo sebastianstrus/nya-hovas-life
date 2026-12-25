@@ -3,6 +3,9 @@
    random key in their browser, and the list shows the animal name that belongs to the code, never a name somebody typed.
    Inside claude.ai, or when the relay does not answer, the table holds your own records and those of people you have met. */
 import { online, inRoom, nickname, ROOM_SERVER } from './online.js';
+/* address of the server for plain requests; empty inside claude.ai and where there is none */
+const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export const SERVER = online() ? (local && new URLSearchParams(location.search).get('server') || ROOM_SERVER).replace(/^ws/, 'http') : '';
 export const KINDS = ['lap', 'jump', 'drift'];
 const LOW = { lap: 1 }, LIMIT = { lap: [27, 900], jump: [1, 30], drift: [15, 5000] }, better = (d, a, b) => !b || (LOW[d] ? a < b - .0005 : a > b + .0005);
 const TX = {
@@ -13,7 +16,7 @@ const TX = {
 export function createRecords({ lang, say, tell, myName, onOpen, still }) {
   const T_ = () => TX[lang()], load = (k, d) => { try { return JSON.parse(localStorage[k] || 'null') ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage[k] = JSON.stringify(v); } catch { } };
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, okV = (d, v) => typeof v === 'number' && v >= LIMIT[d][0] && v <= LIMIT[d][1];
-  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), base = (local && new URLSearchParams(location.search).get('server') || ROOM_SERVER).replace(/^ws/, 'http');
+  const base = SERVER;
   const week = () => Math.floor((Date.now() / 864e5 + 3) / 7); // weeks begin on Monday, as on the server
   /* my own bests; the lap and the jump were kept before there was a table */
   const best = {}, wk = load('nhWeek', {}); if (wk.w !== week()) { for (const k in wk) delete wk[k]; wk.w = week(); }
