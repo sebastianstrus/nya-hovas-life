@@ -14,7 +14,18 @@ export function heroCar({ std, plate, paint, tail, led }, data) {
 }
 
 /* The same car for the other players: one instanced mesh per part, each car in its own colour. Far away the small parts are left out. */
-export function heroFleet({ shell, wheels, mats }, S, n) {
+export function heroFleet({ shell, wheels, mats }, S, n, { cv, tex, real } = {}) {
+  /* headlights of the others: a glare in each lamp, a pool of light on the road, and for the nearest car a real beam (not on phones) */
+  const gT = tex(cv(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.16, 'rgba(235,243,255,.85)'); q.addColorStop(.4, 'rgba(190,212,255,.22)'); q.addColorStop(1, 'rgba(160,190,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }));
+  const pT = tex(cv(128, 256, g => { const im = g.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const v = 1 - y / 255, w = .16 + .8 * v, u = (x / 127 * 2 - 1) / w, a = Math.max(0, 1 - u * u) ** 1.6 * Math.min(1, v * 14) * (1 - v) ** 1.5; const i = (y * 128 + x) * 4; im.data[i] = 225; im.data[i + 1] = 235; im.data[i + 2] = 255; im.data[i + 3] = 255 * a; } g.putImageData(im, 0, 0); }));
+  const add_ = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: true }, fG = new T.BufferGeometry(), fP = new Float32Array(n * 6), fC = new Float32Array(n * 6); fG.setAttribute('position', new T.BufferAttribute(fP, 3)); fG.setAttribute('color', new T.BufferAttribute(fC, 3));
+  const flare = new T.Points(fG, new T.PointsMaterial({ map: gT, size: 1.5, sizeAttenuation: true, vertexColors: true, ...add_ })); flare.frustumCulled = false; flare.renderOrder = 5; S.add(flare);
+  const pool = new T.InstancedMesh(new T.PlaneGeometry(13, 24).rotateX(-Math.PI / 2).translate(0, .06, 14), new T.MeshBasicMaterial({ map: pT, color: new T.Color(1.15, 1.2, 1.35), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...add_ }), n); pool.count = 0; pool.frustumCulled = false; pool.renderOrder = 2; S.add(pool);
+  let beam = null; if (real) { beam = new T.SpotLight(0xeaf1ff, 0, 75, .5, .55, 1.4); S.add(beam, beam.target); }
+  const L3 = new T.Vector3(), lights = (list, night, eye) => { flare.visible = pool.visible = !!night && list.length > 0; if (beam) beam.intensity = 0; if (!flare.visible) { flare.geometry.setDrawRange(0, 0); pool.count = 0; return; } let k = 0, best = null, bd = 95; for (const c of list) { L3.setFromMatrixPosition(c.m); const d = L3.distanceTo(eye); if (d < bd) { bd = d; best = c; } }
+    list.forEach((c, i) => { const e = c.m.elements, fx = e[8], fy = e[9], fz = e[10]; for (const s of [-1, 1]) { L3.set(s * .7, .64, 2.2).applyMatrix4(c.m); const dx = eye.x - L3.x, dy = eye.y - L3.y, dz = eye.z - L3.z, l = Math.hypot(dx, dy, dz) || 1, f = max(0, (dx * fx + dy * fy + dz * fz) / l), a = f < .05 ? 0 : .35 * f + 1.5 * f ** 6; fP.set([L3.x + dx / l * .12, L3.y + dy / l * .12, L3.z + dz / l * .12], k * 3); fC.set([a, a, a], k * 3); k++; } });
+    let q = 0; for (const c of list) if (!(beam && c === best)) pool.setMatrixAt(q++, c.m); pool.count = q; pool.instanceMatrix.needsUpdate = true; fG.setDrawRange(0, k); fG.attributes.position.needsUpdate = fG.attributes.color.needsUpdate = true;
+    if (beam && best) { beam.position.set(0, .75, 1.9).applyMatrix4(best.m); beam.target.position.set(0, -.4, 22).applyMatrix4(best.m); beam.target.updateMatrixWorld(); beam.intensity = 1500; } };
   const paint = mats.paint.clone(), tail = mats.tail.clone(), own = m => m === mats.paint ? paint : m === mats.tail ? tail : m, main = [], fine = [], rims = [], Z = new T.Matrix4(), W = new T.Matrix4(), B = new T.Matrix4().makeTranslation(0, 0, -.1), E = new T.Euler(0, 0, 0, 'YXZ'), Q = new T.Quaternion(), V = new T.Vector3(), ONE = new T.Vector3(1, 1, 1), C = new T.Color(); paint.color.set(0xffffff);
   const add = (g, m, k, shadow) => { const o = new T.InstancedMesh(g, own(m), k); o.count = 0; o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = m !== mats.glass; if (m === mats.glass) o.renderOrder = 3; S.add(o); return o; };
   for (const m of shell.children) { m.updateMatrix(); const big = [mats.paint, mats.paint2, mats.glass, mats.trim, mats.head, mats.tail].includes(m.material); (big ? main : fine).push(add(m.geometry.clone().applyMatrix4(m.matrix), m.material, n, m.material === mats.paint || m.material === mats.paint2)); }
@@ -22,7 +33,7 @@ export function heroFleet({ shell, wheels, mats }, S, n) {
   const mirror = g => { g = g.clone().scale(-1, 1, 1); const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } return g; };
   for (const m of wheels[0].q.children) for (const side of [1, -1]) rims.push(Object.assign(add(side > 0 ? m.geometry : mirror(m.geometry), m.material, n * 2, m.material === mats.w_tire), { side, big: m.material === mats.w_tire || m.material === mats.w_rim2 }));
   /* list: {m: Matrix4 of the car on the ground, col, roll, steer, far} with the near ones first */
-  return function draw(list, night) {
+  return function draw(list, night, eye) { if (eye) lights(list, night, eye);
     const near = list.filter(c => !c.far).length; tail.emissiveIntensity = night ? 2.4 : 1.2;
     list.forEach((c, i) => {
       Z.multiplyMatrices(c.m, B); for (const m of main) m.setMatrixAt(i, Z); if (i < near) for (const m of fine) m.setMatrixAt(i, Z); body.setColorAt(i, C.set(c.col));
