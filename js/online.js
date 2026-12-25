@@ -3,7 +3,7 @@
    A page address with ?room=... leads to a private room instead: only people with that link meet, with their own names. */
 
 /* Address of the deployed relay, for example 'wss://nya-hovas-life.your-name.workers.dev'. Empty = single player only. */
-export const ROOM_SERVER = '';
+export const ROOM_SERVER = 'wss://nya-hovas-life.sebek3257.workers.dev';
 
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), base = local && new URLSearchParams(location.search).get('server') || ROOM_SERVER;
 const CODE = /^[a-z0-9]{12}$/, ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
