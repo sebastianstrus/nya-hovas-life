@@ -54,7 +54,9 @@ Everyone who opens the game meets the others who are playing, up to 12 in one ga
 
 Players in one game share one world: the same cars and buses, the same passers-by, and a fence somebody knocks over is down for everyone. Things nobody is near are mended after three minutes. Day and night follow the sun over Nya Hovås; playing alone, you switch them yourself. The cats you look for and the stars you collect are your own.
 
-To play in private, press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no chat and no account, and the server stores nothing.
+To play in private, press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no chat and no account, and nothing about a room is stored.
+
+The table of **Records** (fastest lap, highest trampoline jump, longest drift) is shared by everybody on the website. For each result the server keeps the number, the day and a code made from a random key in the player's browser; the list shows an animal name that belongs to the code. No typed names are sent for it.
 
 A small relay in `server/` passes each player's position and moves on to the others. It runs on Cloudflare Workers, and the free plan is enough for a small number of players. To set it up:
 
@@ -86,10 +88,11 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |
 | `js/walk.js`, `js/folk.js`, `js/party.js` | Walking, cats, people and playing together |
 | `js/shared.js` | Keeps traffic, broken things and passers-by the same for everyone |
+| `js/records.js` | The table of records and its window |
 | `js/online.js` | Rooms, invitation links and the connection to the relay |
 | `js/fx.js` | Lighting effects and colour |
 | `assets/` | Map, terrain, houses, trees, textures and the car model |
-| `server/` | Multiplayer relay for Cloudflare Workers |
+| `server/` | Multiplayer relay and the table of records, for Cloudflare Workers |
 | `tests/` | Browser tests |
 | `tools/convert-car.mjs` | Converts the original car model to `assets/hero.json` |
 

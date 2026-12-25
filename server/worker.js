@@ -1,13 +1,37 @@
 /* Relay for playing together. It passes each player's state on to the others in the same room and stores nothing:
-   a room exists only while somebody is connected to it. Runs on Cloudflare Workers with one Durable Object per room. */
+   a room exists only while somebody is connected to it. Runs on Cloudflare Workers with one Durable Object per room.
+   One more object, the Board, keeps the table of records: a result, a day and a code made from a random key in the player's browser. No names. */
 import { DurableObject } from 'cloudflare:workers';
 
 const MAX_PLAYERS = 12, MAX_BYTES = 1500, PER_SECOND = 30, BURST = 60, SILENT = 100_000;
 const allowed = (origin, env) => String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).includes(origin);
 
+/* records: lower is better for a lap, higher for a jump and a drift; results outside the limits cannot be real */
+const KINDS = { lap: [27, 900, 'ASC'], jump: [1, 30, 'DESC'], drift: [15, 5000, 'DESC'] }, KEEP = 200;
+const week = () => Math.floor((Date.now() / 864e5 + 3) / 7); // weeks begin on Monday
+
+async function scores(req, env, url) {
+  const origin = req.headers.get('Origin'), head = { 'Access-Control-Allow-Origin': origin || '', Vary: 'Origin', 'Cache-Control': 'no-store', 'Content-Type': 'application/json' }, no = (status, error) => new Response(JSON.stringify({ error }), { status, headers: head });
+  if (!allowed(origin, env)) return new Response('Origin not allowed', { status: 403 });
+  if (req.method !== 'GET' && req.method !== 'POST') return no(405, 'method');
+  const key = url.searchParams.get('k') || ''; if (!/^[a-z0-9]{20}$/.test(key)) return no(400, 'key');
+  let d = null, v = 0, old = false;
+  if (req.method === 'POST') {
+    const t = await req.text(); if (t.length > 200) return no(413, 'too big');
+    let b; try { b = JSON.parse(t); } catch { return no(400, 'not JSON'); }
+    d = b?.d; v = b?.v; old = b?.old === 1; if (typeof d !== 'string' || !Object.hasOwn(KINDS, d) || typeof v !== 'number' || !(v >= KINDS[d][0] && v <= KINDS[d][1])) return no(422, 'not a result');
+  }
+  // the key stays secret: only its hash is kept and shown
+  const id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nya-hovas-life ' + key)))].slice(0, 6).map(x => x.toString(16).padStart(2, '0')).join('');
+  const r = await env.BOARD.get(env.BOARD.idFromName('all')).play(id, d, Math.round(v * 1000) / 1000, old, req.headers.get('CF-Connecting-IP') || '');
+  return r ? new Response(JSON.stringify(r), { headers: head }) : no(429, 'slow down');
+}
+
 export default {
   async fetch(req, env) {
-    const url = new URL(req.url), room = url.pathname.match(/^\/room\/([a-z0-9]{12}|public-(?:[1-9]|1\d|20))$/);
+    const url = new URL(req.url);
+    if (url.pathname === '/scores') return scores(req, env, url);
+    const room = url.pathname.match(/^\/room\/([a-z0-9]{12}|public-(?:[1-9]|1\d|20))$/);
     if (!room) return new Response(url.pathname === '/' ? 'Nya Hovås Life room server is running' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket expected', { status: 426 });
     if (!allowed(req.headers.get('Origin'), env)) return new Response('Origin not allowed', { status: 403 });
@@ -57,4 +81,31 @@ export class Room extends DurableObject {
   leave(w, code, why) { const a = w.deserializeAttachment(); this.rate.delete(w); this.drop(w, code, why); if (a) this.tell({ t: 'bye', id: a.id }, w); }
   webSocketClose(w) { this.leave(w, 1000, ''); }
   webSocketError(w) { this.leave(w, 1011, ''); }
+}
+
+export class Board extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); this.sql = ctx.storage.sql; this.rate = new Map();
+    this.sql.exec('CREATE TABLE IF NOT EXISTS s (d TEXT, w INTEGER, id TEXT, v REAL, day INTEGER, PRIMARY KEY (d, w, id)) WITHOUT ROWID');
+  }
+
+  /* 40 questions at once from one address, then one every two seconds; kept in memory only */
+  slow(ip) { const now = Date.now(), r = this.rate.get(ip) || { n: 40, at: now }; r.n = Math.min(40, r.n + (now - r.at) / 2000); r.at = now; if (this.rate.size > 5000) this.rate.clear(); this.rate.set(ip, r); if (r.n < 1) return true; r.n--; return false; }
+
+  rank(d, w, v) { return this.sql.exec(`SELECT COUNT(*) AS n FROM s WHERE d = ? AND w = ? AND v ${KINDS[d][2] === 'ASC' ? '<' : '>'} ?`, d, w, v).one().n + 1; }
+  own(d, w, id) { return this.sql.exec('SELECT v FROM s WHERE d = ? AND w = ? AND id = ?', d, w, id).toArray()[0]?.v; }
+
+  /* saves a result when there is one (`late`: made in an earlier week, so only for all time), then gives the ten best of the week (w = its number) and of all time (w = 0), with my own places */
+  play(id, d, v, late, ip) {
+    if (this.slow(ip)) return null; const now = week(), W = { week: now, all: 0 }, out = { you: id, top: {}, my: {} }; let place = null;
+    if (d) {
+      const up = KINDS[d][2] === 'ASC', news = {};
+      for (const k in W) { if (late && k === 'week') continue; const old = this.own(d, W[k], id); news[k] = old == null || (up ? v < old : v > old); if (!news[k]) continue; this.sql.exec('INSERT OR REPLACE INTO s VALUES (?, ?, ?, ?, ?)', d, W[k], id, v, Math.floor(Date.now() / 864e5)); }
+      place = { all: this.rank(d, 0, this.own(d, 0, id)), week: late ? 0 : this.rank(d, now, this.own(d, now, id)), newAll: !!news.all, newWeek: !!news.week };
+      for (const k in W) this.sql.exec(`DELETE FROM s WHERE d = ? AND w = ? AND id NOT IN (SELECT id FROM s WHERE d = ? AND w = ? ORDER BY v ${KINDS[d][2]}, day LIMIT ${KEEP})`, d, W[k], d, W[k]);
+      this.sql.exec('DELETE FROM s WHERE w > 0 AND w < ?', now - 1);
+    }
+    for (const k in KINDS) { out.top[k] = {}; out.my[k] = {}; for (const p in W) { out.top[k][p] = this.sql.exec(`SELECT id, v FROM s WHERE d = ? AND w = ? ORDER BY v ${KINDS[k][2]}, day LIMIT 10`, k, W[p]).toArray().map(r => [r.id, r.v]); const m = this.own(k, W[p], id); if (m != null) out.my[k][p] = [this.rank(k, W[p], m), m]; } }
+    if (place) out.place = place; return out;
+  }
 }
