@@ -80,6 +80,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/game.js` | World building, driving, cameras, menus and the main loop |
 | `js/traffic.js`, `js/cars.js`, `js/bus.js` | Traffic routes and vehicles |
 | `js/breakables.js` | Fences, hedges and signs that can be knocked over |
+| `js/south.js` | South of the main map: Ugglebergsstigen, Billdalsvägen with its crossing, Tuvlyckevägen |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |

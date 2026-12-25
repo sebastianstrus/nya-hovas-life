@@ -43,7 +43,7 @@ export function createTraffic(env) {
   const M = new T.Matrix4(), M2 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), V = new T.Vector3(), ONE = new T.Vector3(1, 1, 1), SC = new T.Vector3(), Lc = new T.Color();
   let frame = 0, clock = 0, ready = false; const NIL = new T.Matrix4().makeScale(0, 0, 0);
 
-  const ground = (t, x, z) => abs(x) > env.LX || abs(z) > env.LZ ? roadY(x, z) : height(x, z, t.path.deck && !t.hit && !t.off ? 999 : t.y + 1);
+  const ground = (t, x, z) => (abs(x) > env.LX || abs(z) > env.LZ) && !env.south.inside(x, z) ? roadY(x, z) : height(x, z, t.path.deck && !t.hit && !t.off ? 999 : t.y + 1);
 
   /* What is ahead on my own route? Cars on other lanes and routes only count when they really stand in the way. */
   function look(t) {
@@ -67,7 +67,7 @@ export function createTraffic(env) {
   function crash(t, dt) {
     t.hit -= dt; const q = exp(-(abs(t.vx * cos(t.a) - t.vz * sin(t.a)) > 1 ? 2.1 : 1.1) * dt), sp = hypot(t.vx, t.vz);
     const nx = t.x + t.vx * dt, nz = t.z + t.vz * dt;
-    if (cell(nx, nz) & 128 || abs(nx) > env.LX || abs(nz) > env.LZ) { t.vx *= -.25; t.vz *= -.25; } else { t.x = nx; t.z = nz; }
+    if (cell(nx, nz) & 128 || (abs(nx) > env.LX || abs(nz) > env.LZ) && !env.south.inside(nx, nz)) { t.vx *= -.25; t.vz *= -.25; } else { t.x = nx; t.z = nz; }
     if (sp > 2) fences.sweep(t.x, t.z, t.k.hw + .3, t.vx, t.vz, t.y);
     t.vx *= q; t.vz *= q; t.a += t.w * dt; t.w *= exp(-1.7 * dt); t.haz = 1; t.off = true; t.y = height(t.x, t.z, t.y + 1);
     if (t.hit <= 0 && (sp > .6 || people().some(p => hypot(p.x - t.x, p.z - t.z) < 4.6))) t.hit = .3;
