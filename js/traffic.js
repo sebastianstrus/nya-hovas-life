@@ -23,7 +23,9 @@ function makePath(def, env, idx) {
 }
 
 export function createTraffic(env) {
-  const { S, inst, geo, mats, height, roadY, cell, player, onHonk, fences, colours, rnd } = env;
+  const { S, inst, geo, mats, height, roadY, cell, player, onHonk, fences, colours } = env;
+  /* its own random numbers, so that phones and computers get the same cars; the shared ones are still drawn to keep the scenery as it is */
+  let seed = 4711; const rnd = () => { env.rnd(); seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, people = () => { const o = env.others?.() || []; return o.length ? [player, ...o] : [player]; };
   const paths = env.routes.map((r, i) => makePath(r, env, i)), cars = [], o1 = {}, o2 = {}, o3 = {};
   const KIND = { est: { hl: 2.33, ax: 1.35, hw: .9, m: 1, w: .34, c: [1.2, -1.2] }, hat: { hl: 2.05, ax: 1.35, hw: .87, m: .85, w: .32, c: [1.05, -1.05] }, suv: { hl: 2.32, ax: 1.35, hw: .93, m: 1.25, w: .37, c: [1.25, -1.25] }, van: { hl: 2.6, ax: 1.35, hw: .98, m: 1.6, w: .36, c: [1.6, 0, -1.6] }, bus: { hl: 6, ax: 2.95, hw: 1.26, m: 7, w: .48, c: [5, 2.5, 0, -2.5, -5] } };
   for (const k in KIND) if (env.fleet[k]) { const f = env.fleet[k]; Object.assign(KIND[k], { w: f.R, tr: f.tr, lf: f.lampF, lr: f.lampR }); }
@@ -43,7 +45,7 @@ export function createTraffic(env) {
 
   /* What is ahead on my own route? Cars on other lanes and routes only count when they really stand in the way. */
   function look(t) {
-    const reach = 7 + t.cv * 1.5, h = t.k.hl; let gap = 99, blk = null, pl = false;
+    const all = people().filter(p => hypot(p.x - t.x, p.z - t.z) < 45), reach = 7 + t.cv * 1.5, h = t.k.hl; let gap = 99, blk = null, pl = false;
     for (let d = h; d < h + reach && gap === 99; d += 1.7) {
       t.path.at(t.s + d, o1);
       for (const u of cars) {
@@ -51,12 +53,12 @@ export function createTraffic(env) {
         for (const c of u.k.c) if (hypot(u.x + sin(u.a) * c - o1.x, u.z + cos(u.a) * c - o1.z) < 1.05 + u.k.hw * .75) { if (u.blk === t && !u.hit && t.i < u.i && t.wait > 1) break; gap = d - h; blk = u; break; }
         if (blk) break;
       }
-      if (!blk && abs(player.y - t.y) < 2.2) for (const c of [1.3, -1.3]) if (hypot(player.x + sin(player.h) * c - o1.x, player.z + cos(player.h) * c - o1.z) < 1.75) { gap = d - h; pl = true; break; }
+      if (!blk) for (const p of all) if (abs(p.y - t.y) < 2.2) for (const c of [1.3, -1.3]) if (hypot(p.x + sin(p.h) * c - o1.x, p.z + cos(p.h) * c - o1.z) < 1.75) { gap = d - h; pl = true; break; }
     }
     // give way when entering a roundabout: anyone already circulating from the left goes first
     for (const g of t.path.rings) { const d = g.s0 - 2.5 - h - t.s; if (d < -1 || d > 16 || t.wait > 7) continue; t.path.at(g.s0 + 2, o2); const a = atan2(o2.z - g.cz, o2.x - g.cx);
       const inside = (x, z, m) => { const q = hypot(x - g.cx, z - g.cz); if (q > g.r + 3.2 || q < 3) return false; const w = ((atan2(z - g.cz, x - g.cx) - a) % (2 * PI) + 2 * PI) % (2 * PI); return w > .12 && w * g.r < m; };
-      if (cars.some(u => u !== t && abs(u.y - t.y) < 3 && inside(u.x, u.z, 12 + u.k.hl)) || inside(player.x, player.z, 15)) if (d + .6 < gap) { gap = max(0, d + .6); blk = null; pl = false; } }
+      if (cars.some(u => u !== t && abs(u.y - t.y) < 3 && inside(u.x, u.z, 12 + u.k.hl)) || all.some(p => inside(p.x, p.z, 15))) if (d + .6 < gap) { gap = max(0, d + .6); blk = null; pl = false; } }
     t.gap = gap; t.blk = blk; t.pl = pl;
   }
 
@@ -66,7 +68,7 @@ export function createTraffic(env) {
     if (cell(nx, nz) & 128 || abs(nx) > env.LX || abs(nz) > env.LZ) { t.vx *= -.25; t.vz *= -.25; } else { t.x = nx; t.z = nz; }
     if (sp > 2) fences.sweep(t.x, t.z, t.k.hw + .3, t.vx, t.vz, t.y);
     t.vx *= q; t.vz *= q; t.a += t.w * dt; t.w *= exp(-1.7 * dt); t.haz = 1; t.off = true; t.y = height(t.x, t.z, t.y + 1);
-    if (t.hit <= 0 && (sp > .6 || hypot(player.x - t.x, player.z - t.z) < 4.6)) t.hit = .3;
+    if (t.hit <= 0 && (sp > .6 || people().some(p => hypot(p.x - t.x, p.z - t.z) < 4.6))) t.hit = .3;
     if (t.hit <= 0) { // find the nearest point of my route and carry on from there, still standing where I stopped
       let b = 1e9, bs = t.s; for (let s = max(0, t.s - 60); s < min(t.path.len, t.s + 90); s += 1.5) { t.path.at(s, o1); const d = hypot(o1.x - t.x, o1.z - t.z); if (d < b) { b = d; bs = s; } }
       t.s = bs + 1; t.path.at(t.s, o1); t.ox = t.x - o1.x; t.oz = t.z - o1.z; t.cv = 0; t.vx = t.vz = t.w = 0; t.wait = 0; }
@@ -81,10 +83,10 @@ export function createTraffic(env) {
     const acc = clamp((want - t.cv) * 2.4, -8.5, t.kind === 'bus' ? 1.3 : 2.6); t.cv = max(0, t.cv + acc * dt); if (want < .1 && t.cv < .25) t.cv = 0;
     t.brake = acc < -.7 || t.cv < .3 && want < .3 ? 1 : 0; t.wait = t.cv < .4 && !t.stop ? t.wait + dt : 0;
     if (t.pl && t.wait > 2.4) { t.honk -= dt; if (t.honk <= 0) { t.honk = 3 + rnd() * 4; onHonk(t); } }
-    t.s += t.cv * dt; const step = t.cv * dt; if (far > 0) { const k = max(0, 1 - max(step * .16, step / max(far, 1) * .55)); t.ox *= k; t.oz *= k; if (far < .03) t.ox = t.oz = 0; }
+    t.s += t.cv * dt; if (t.err) { const q = clamp(t.err * 1.5, -max(.6 * t.cv, .8), 6) * dt; t.s = clamp(t.s + q, 0, p.len - 8); t.err -= q; if (abs(t.err) < .05) t.err = 0; } const step = t.cv * dt; if (far > 0) { const k = max(0, 1 - max(step * .16, step / max(far, 1) * .55)); t.ox *= k; t.oz *= k; if (far < .03) t.ox = t.oz = 0; }
     t.haz = far > .6 ? 1 : max(0, t.haz - dt); if (far < 2 && !t.path.deck) t.off = false; if (t.path.deck && far < 1.5) t.off = false;
     if (t.s >= p.len - 8) { // both ends lie far outside the map; still check that nobody is near
-      p.at(6, o2); p.at(p.len, o3); const c = env.eye(); if (hypot(o2.x - c.x, o2.z - c.z) > 170 && !cars.some(u => u !== t && u.path === p && u.s < 30)) { t.s = 6 + t.k.hl; t.last = null; } else { t.s = p.len - 8; t.cv = 0; } }
+      p.at(6, o2); p.at(p.len, o3); const c = env.eye(); if (!api.follow && hypot(o2.x - c.x, o2.z - c.z) > 170 && !cars.some(u => u !== t && u.path === p && u.s < 30)) { t.s = 6 + t.k.hl; t.last = null; } else { t.s = p.len - 8; t.cv = 0; } }
     const px = t.x, pz = t.z; p.at(t.s + t.k.ax, o1); p.at(t.s - t.k.ax, o2); t.x = (o1.x + o2.x) / 2 + t.ox; t.z = (o1.z + o2.z) / 2 + t.oz;
     let a = atan2(o1.x - o2.x, o1.z - o2.z); const moved = hypot(t.x - px, t.z - pz); if (far > .5 && moved < 4) a = t.cv > .3 ? t.a + clamp(wrap(atan2(t.x - px, t.z - pz) - t.a), -1.3 * dt, 1.3 * dt) : t.a; else if (abs(wrap(a - t.a)) > .02 && t.init) a = t.a + clamp(wrap(a - t.a), -2.2 * dt, 2.2 * dt);
     t.a = a; t.init = 1; t.vx = sin(a) * t.cv; t.vz = cos(a) * t.cv; t.y = ground(t, t.x, t.z);
@@ -109,7 +111,16 @@ export function createTraffic(env) {
   }
   /* The player starts or is put back on the road: move cars standing on that very spot, only along their own lane. */
   function clearAt(x, z) { for (const t of cars) if (!t.hit && hypot(t.x - x, t.z - z) < 14 + t.k.hl) { let s = t.s; for (let i = 0; i < 40; i++) { s += 8; if (s > t.path.len - 60) s = 60; t.path.at(s, o1); if (hypot(o1.x - x, o1.z - z) > 60 && !cars.some(u => u !== t && hypot(u.x - o1.x, u.z - o1.z) < 14)) break; } t.s = s; t.init = 0; t.ox = t.oz = 0; drive(t, 0); } }
+  /* the leading player's version of a car: small differences fade out on the move, large ones are taken over */
+  function correct(t, s, v, x, z, a, hit) {
+    if (t.hit > 0 && !hit && clock - (t.bumped ?? -9) < 1.5) return; const e = s - t.s;
+    if (hit) { if (!(t.hit > 0)) { t.vx = t.vz = t.w = 0; } t.hit = max(t.hit, .7); t.s = s; const k = hypot(x - t.x, z - t.z) > 6 ? 1 : .4; t.x += (x - t.x) * k; t.z += (z - t.z) * k; t.a += wrap(a - t.a) * k; return; }
+    const was = t.hit > 0; t.hit = 0; if (was || x != null) { t.s = s; t.err = 0; t.path.at(s, o1); if (x != null) { t.ox = x - o1.x; t.oz = z - o1.z; } else { t.ox = t.x - o1.x; t.oz = t.z - o1.z; if (hypot(t.ox, t.oz) > 12) t.ox = t.oz = 0; } t.cv = clamp(v, 0, 25); return; }
+    if (abs(e) > 22) { t.s = s; t.err = 0; t.ox = t.oz = 0; t.init = 0; t.cv = clamp(v, 0, 25); } else t.err = abs(e) < .25 ? 0 : e;
+  }
+  function bump(t, x, z, a, vx, vz, w) { t.x = x; t.z = z; t.a = a; t.vx = vx; t.vz = vz; t.w = w; t.hit = max(t.hit, 2.6); t.bumped = clock; }
+  const api = { cars, paths, update, clearAt, correct, bump, follow: false, env, time: () => clock };
   for (const t of cars) { t.path.at(t.s, o1); t.x = o1.x; t.z = o1.z; t.y = t.path.deck ? 40 : 0; t.cv = o1.v * t.f; drive(t, 0); }
   ready = true;
-  return { cars, paths, update, clearAt };
+  return api;
 }

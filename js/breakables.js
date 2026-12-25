@@ -18,14 +18,16 @@ export function createBreakables({ S, height, put, onBreak, max: LIMIT = 70 }) {
     }
   }
 
-  function hit(id, vx, vz, px, pz) {
-    const e = items[id]; if (e.hit) return 1; const v = hypot(vx, vz); e.hit = 1;
+  /* the same knock gives the same tumble on every screen: rounded input, and randomness that follows from the number of the thing */
+  const api = { told: () => { } };
+  function hit(id, vx, vz, px, pz, quick) {
+    const e = items[id]; if (e.hit) return 1; const told = pz === true; vx = Math.round(vx * 10) / 10; vz = Math.round(vz * 10) / 10; const v = hypot(vx, vz); e.hit = 1; let sd = id * 7919 + 13; const random = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
     if (active.length >= LIMIT) active.shift();
-    const [cx, cy, cz] = e.c, k = min(1.25, .72 + .25 / e.mass), side = ((px - cx) * vz - (pz - cz) * vx) / (v || 1), rand = () => Math.random() - .5;
-    e.b = { p: new T.Vector3(cx, cy, cz), q: new T.Quaternion(), v: new T.Vector3(vx * k + rand() * 1.5, 1.1 + v * .13 + Math.random() * 1.2, vz * k + rand() * 1.5),
+    const [cx, cy, cz] = e.c, k = min(1.25, .72 + .25 / e.mass), side = told ? px : Math.round(((px - cx) * vz - (pz - cz) * vx) / (v || 1) * 10) / 10, rand = () => random() - .5;
+    e.b = { p: new T.Vector3(cx, cy, cz), q: new T.Quaternion(), v: new T.Vector3(vx * k + rand() * 1.5, 1.1 + v * .13 + random() * 1.2, vz * k + rand() * 1.5),
       w: new T.Vector3(vz / (v || 1) * min(7, v * .34) + rand(), -side * min(3, v * .18) + rand() * 1.5, -vx / (v || 1) * min(7, v * .34) + rand()), calm: 0, age: 0,
       off: new T.Matrix4().makeTranslation(-cx, -cy, -cz).multiply(e.m) };
-    active.push(e); onBreak(e, v);
+    if (quick) return 1; active.push(e); onBreak(e, v, vx, vz, told); api.told(id, vx, vz, side, told);
     for (const o of items.slice(max(0, id - 3), id + 4)) if (!o.hit && o.kind === e.kind && hypot(o.c[0] - cx, o.c[2] - cz) < 3.4) shaking.push({ o, t: 0, a: min(.32, v * .016), nx: vz / (v || 1), nz: -vx / (v || 1) });
     return e.drag;
   }
@@ -56,7 +58,10 @@ export function createBreakables({ S, height, put, onBreak, max: LIMIT = 70 }) {
     for (let i = shaking.length - 1; i >= 0; i--) { const s = shaking[i], o = s.o; s.t += dt; if (o.hit || s.t > 1.6) { shaking.splice(i, 1); if (!o.hit) { o.mesh.setMatrixAt(o.i, o.m); o.mesh.instanceMatrix.needsUpdate = true; } continue; }
       const a = s.a * exp(-2.6 * s.t) * cos(s.t * 17), y = o.c[1] - o.half[1]; Q.setFromAxisAngle(AX.set(s.nx, 0, s.nz).normalize(), a); M.makeTranslation(-o.c[0], -y, -o.c[2]).multiply(o.m); M2.compose(V.set(o.c[0], y, o.c[2]), Q, ONE).multiply(M); o.mesh.setMatrixAt(o.i, M2); o.mesh.instanceMatrix.needsUpdate = true; }
   }
+  /* broken before I came: put it on the ground without a show. Mending puts it back up. */
+  function settle(id) { const e = items[id]; if (e.hit) return; const a = id * 2.4; hit(id, sin(a) * 6, cos(a) * 6, 0, true, true); for (let k = 0; k < 320 && !body(e, .02); k++); }
+  function fix(id) { const e = items[id], i = active.indexOf(e); if (i >= 0) active.splice(i, 1); e.hit = 0; e.b = null; e.mesh.setMatrixAt(e.i, e.m); e.mesh.instanceMatrix.needsUpdate = true; }
   const cull = (x, z, k = 1) => { for (const b of batches) b.mesh.visible = hypot(b.c.x - x, b.c.z - z) < b.dist * k + 60; };
   function reset() { active.length = shaking.length = 0; for (const e of items) if (e.hit) { e.hit = 0; e.b = null; e.mesh.setMatrixAt(e.i, e.m); e.mesh.instanceMatrix.needsUpdate = true; } }
-  return { add, hit, update, cull, reset, items, active, broken: () => items.filter(e => e.hit).length };
+  return Object.assign(api, { add, hit, settle, fix, update, cull, reset, items, active, broken: () => items.filter(e => e.hit).length });
 }
