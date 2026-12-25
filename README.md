@@ -2,7 +2,7 @@
 
 A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Drive around it, get out of the car and find ten lost cats. It runs in the browser on computers and phones.
 
-**[Play in the browser](https://sebastianstrus.com/nya-hovas-life/)** (single player) or **[play the claude.ai version](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE)** (multiplayer for invited friends)
+**[Play in the browser](https://sebastianstrus.com/nya-hovas-life/)**
 
 ![Driving on Hovås Allé](docs/driving.jpg)
 
@@ -50,9 +50,22 @@ On a touch screen, use the on-screen buttons.
 
 ## Multiplayer
 
-Players see each other through the `room` service of claude.ai, so it works only in the [version published there](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE), for signed-in players the owner has invited. Anywhere else, including GitHub Pages and your own computer, the game runs in single player.
+Up to 12 friends can meet on foot. Press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no public lobby, no chat and no account, and the server stores nothing.
 
-To host multiplayer yourself, replace `connect()` in `js/party.js` with a client for your own server, for example over WebSocket. It returns `{ send(state) }`, and calls `onPeers(list, me)` and `onState(connected)`. The rest of the game stays unchanged.
+A small relay in `server/` passes each player's position and moves on to the others. It runs on Cloudflare Workers, and the free plan is enough for playing with friends. To set it up:
+
+```bash
+cd server
+npm install
+npx wrangler login
+npx wrangler deploy
+```
+
+Put the address that `deploy` prints into `ROOM_SERVER` in `js/online.js`, starting with `wss://` instead of `https://`. While it is empty, the game is single player and hides the invitation button. Pages that may connect are listed in `ALLOWED_ORIGINS` in `server/wrangler.jsonc`.
+
+To try it on your own computer, run `npm run dev` in `server/`, serve the game on port 8000 and open <http://localhost:8000/?server=ws://localhost:8787>.
+
+The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) uses the room built into that platform instead, for signed-in players the owner has invited.
 
 ## Code
 
@@ -65,8 +78,10 @@ To host multiplayer yourself, replace `connect()` in `js/party.js` with a client
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |
 | `js/walk.js`, `js/folk.js`, `js/party.js` | Walking, cats, people and playing together |
+| `js/online.js` | Rooms, invitation links and the connection to the relay |
 | `js/fx.js` | Lighting effects and colour |
 | `assets/` | Map, terrain, houses, trees, textures and the car model |
+| `server/` | Multiplayer relay for Cloudflare Workers |
 | `tests/` | Browser tests |
 | `tools/convert-car.mjs` | Converts the original car model to `assets/hero.json` |
 
@@ -76,11 +91,12 @@ To host multiplayer yourself, replace `connect()` in `js/party.js` with a client
 pip install playwright && playwright install chromium
 python3 tests/test_buttons.py      # every button and key on foot, phone and desktop
 python3 tests/test_two_players.py  # two players in a simulated room
+python3 tests/test_online.py       # real browsers through the real relay (needs Node.js)
 python3 tests/test_cat_hunt.py     # finds all ten cats, then looks for gaps in walls
 python3 tests/test_live_loop.py    # the game starts and keeps running
 ```
 
-They need no graphics card, so they take a few minutes. Only `test_buttons.py` counts failures; the others print what happened. Screenshots go to `tests/out/`.
+They need no graphics card, so they take a few minutes. `test_buttons.py` and `test_online.py` count failures; the others print what happened. Screenshots go to `tests/out/`.
 
 ## Credits
 

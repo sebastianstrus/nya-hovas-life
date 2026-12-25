@@ -22,5 +22,7 @@ tests/out/
 
 # Dependencies and build output
 node_modules/
+.wrangler/
+.dev.vars
 __pycache__/
 *.glb

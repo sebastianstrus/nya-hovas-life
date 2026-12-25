@@ -1,0 +1,62 @@
+"""Two separate browsers meet through the real relay in server/, started locally. Exits with 1 if a check fails.
+Needs Node.js: cd server && npm install"""
+import harness,sys,json,time,os,subprocess,urllib.request,signal
+from playwright.sync_api import sync_playwright
+bad=[]
+def ok(name,v,info=''):
+  print('ok  ' if v else 'FAIL',name,info if not v else '');bad.append(name) if not v else None
+S=os.path.join(harness.ROOT,'server');PORT=8791
+def serve():
+  p=subprocess.Popen(['npx','wrangler','dev','--port',str(PORT),'--ip','127.0.0.1','--var','ALLOWED_ORIGINS:http://127.0.0.1:8123'],cwd=S,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,start_new_session=True,env={**os.environ,'WRANGLER_SEND_METRICS':'false','CI':'1'})
+  op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+  for i in range(120):
+    try:
+      if op.open(f'http://127.0.0.1:{PORT}/',timeout=2).status==200:return p
+    except Exception:time.sleep(.5)
+  raise SystemExit('the relay did not start')
+def stop(p):os.killpg(p.pid,signal.SIGTERM);p.wait()
+# raw client inside a page: gives back what the relay sent and how it closed
+RAW='''window.raw=(room,key)=>new Promise(r=>{const o={m:[],code:0,ws:new WebSocket('ws://127.0.0.1:%d/room/'+room+'?k='+key)};o.ws.onmessage=e=>{o.m.push(e.data);r(o)};o.ws.onclose=e=>{o.code=e.code;r(o)}});window.zz=ms=>new Promise(r=>setTimeout(r,ms));window.K=i=>'k'.repeat(18)+String(i).padStart(2,'0');'''%PORT
+ST='''{"g":1,"n":"T","s":[1,2,3,0,0,0,0,0]}'''
+srv=serve()
+try:
+ with sync_playwright() as p:
+  b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+  def player(n,url):
+    x=b.new_context(viewport={'width':1100,'height':640});harness.local_three(x);x.route('**/fonts.*/**',lambda r:r.abort());x.grant_permissions(['clipboard-read','clipboard-write'],origin='http://127.0.0.1:8123')
+    x.add_init_script("window.__still=1;window.__pals=1;window.__ed=0;if(!localStorage.nhMe)localStorage.nhMe=JSON.stringify({n:'%s',p:1,g:0,a:0,sk:1,h:0,hc:1,gl:0,t:2,tc:%d,b:0,bc:6,sc:9,ht:0,hh:0,bk:1,kc:5})"%(n,len(n)%9))
+    g=x.new_page();g.on('pageerror',lambda e:ok('no script error',False,str(e)));g.goto(url);g.wait_for_function('window.__g',timeout=60000);return g
+  U=f'http://127.0.0.1:8123/index.html?server=ws://127.0.0.1:{PORT}'
+  A=player('Alva',U);ok('invite button shown',A.is_visible('#invite button'));A.screenshot(path=harness.OUT+'/online1.jpg',type='jpeg');ok('no room before inviting','room=' not in A.url)
+  A.click('#invite button');A.wait_for_timeout(600);link=A.evaluate('navigator.clipboard.readText()');ok('link copied',link==A.url and 'room=' in link,link);print('    ',A.inner_text('#invite span'))
+  B=player('Hugo',link);G=[A,B]
+  def ev(g,js):return g.evaluate('()=>{const g=window.__g,W=g.W,P=W.P,me=W.me;%s}'%js)
+  def run(n=20):
+    for i in range(n):
+      for g in G:ev(g,'g.sim(.033)')
+      time.sleep(.012)
+  def pals(g):return ev(g,'return [...P.pals.values()].map(p=>[p.n,p.m,p.x,p.z,p.mv&&p.mv.k])')
+  for g in G:ev(g,'g.begin("walk")')
+  run(8);ev(A,'Object.assign(me,{x:-31,z:221,h:1.2,v:0});W.yaw=1.2;W.snap()');ev(B,'Object.assign(me,{x:-29.6,z:221.6,h:-1.9,v:0});W.yaw=-1.9;W.snap()');run(35)
+  a,h=pals(A),pals(B);ok('both see each other',len(a)==1==len(h) and a[0][0]=='Hugo' and h[0][0]=='Alva',(a,h));ok('right place',a and abs(a[0][2]+29.6)<.3 and abs(a[0][3]-221.6)<.3,a)
+  ev(A,'g.render()');A.screenshot(path=harness.OUT+'/online2.jpg',type='jpeg')
+  ev(A,'const o=[...P.pals.values()][0];me.h=Math.atan2(o.x-me.x,o.z-me.z);P.shove()');time.sleep(.3);run(14);ok('push arrives',ev(B,'return me.mv&&me.mv.k')=='oops');run(70)
+  ev(B,'P.move("dance")');run(14);ok('dance arrives',pals(A)[0][4]=='dance');ev(A,'P.tag()');run(10);ok('tag game shared',ev(B,'return !!P.getTag()'))
+  C=player('Olle',link);G.append(C);ev(C,'g.begin("walk")');run(20);ok('a third player sees both',sorted(x[0] for x in pals(C))==['Alva','Hugo'],pals(C));ok('nobody replays old pushes',ev(C,'return me.mv&&me.mv.k')!='oops')
+  D=player('Vera',U);ev(D,'g.begin("walk")');G.append(D);run(10);ok('without the link you play alone',not pals(D) and len(pals(A))==2)
+  ev(D,'document.querySelectorAll("#pbtn button")[1].click()');ok('panel offers an invitation','Invite friends' in D.inner_text('.pp:not([hidden])'));D.screenshot(path=harness.OUT+'/online3.jpg',type='jpeg');G.remove(D);D.context.close()
+  C.context.close();G.remove(C);time.sleep(.4);run(5);ok('leaving is noticed',[x[0] for x in pals(A)]==['Hugo'],pals(A))
+  stop(srv);time.sleep(1);run(5);srv=serve();time.sleep(9);run(30);ok('both come back after the relay restarts',len(pals(A))==1==len(pals(B)),(pals(A),pals(B)))
+  B.reload();B.wait_for_function('window.__g',timeout=60000);ev(B,'g.begin("walk")');time.sleep(.5);run(20);ok('no ghost after a reload',len(pals(A))==1==len(pals(B)),(pals(A),pals(B)))
+  # misuse
+  T=b.new_context().new_page();T.goto('http://127.0.0.1:8123/README.md');T.evaluate(RAW);R='test'+'a'*8
+  ok('too big a message ends the connection',T.evaluate("async()=>{const o=await raw('%s',K(1));o.ws.send('x'.repeat(5000));await zz(400);return o.code}"%R)==1009)
+  ok('garbage ends the connection',T.evaluate("async()=>{const o=await raw('%s',K(2));o.ws.send('{\"a\":1}');await zz(400);return o.code}"%R)==1007)
+  r=T.evaluate("async()=>{const a=await raw('%s',K(3)),b=await raw('%s',K(4));for(let i=0;i<500;i++)a.ws.send('%s');await zz(900);const n=b.m.length;a.ws.close();b.ws.close();return n}"%(R,R,ST));ok('flooding is cut down',20<r<130,r)
+  r=T.evaluate("async()=>{const o=[];for(let i=10;i<23;i++)o.push(await raw('%s',K(i)));await zz(300);const c=o.map(x=>x.code);o.forEach(x=>x.ws.close());return c}"%('b'*12));ok('twelve fit, the thirteenth is told it is full',r==[0]*12+[4001],r)
+  r=T.evaluate("async()=>{const a=await raw('%s',K(30)),w=await raw('%s',K(31));a.ws.send('%s');await zz(100);const n=await raw('%s',K(30));await zz(300);return [a.code,JSON.parse(a.m[0]).id===JSON.parse(n.m[0]).id,w.m.filter(x=>x.includes('bye')).length]}"%('c'*12,'c'*12,ST,'c'*12));ok('the same tab takes its old place',r==[4002,True,0],r)
+  ok('ping answered',T.evaluate("async()=>{const o=await raw('%s',K(40));o.ws.send('ping');await zz(200);return o.m.includes('pong')}"%('d'*12)))
+  E=b.new_context().new_page();E.route('**/*',lambda r:r.fulfill(body='x',content_type='text/html'));E.goto('http://other.test/');E.evaluate(RAW);ok('other sites are refused',E.evaluate("async()=>{const o=await raw('%s',K(1));return o.m.length===0&&o.code===1006}"%('e'*12)))
+  b.close()
+finally:stop(srv)
+print(len(bad),'failed');sys.exit(1 if bad else 0)
