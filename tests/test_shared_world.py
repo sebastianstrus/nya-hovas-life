@@ -32,10 +32,17 @@ with sync_playwright() as p:
   i=ev(B,'const t=g.traffic.find(t=>Math.abs(t.x)<350&&Math.abs(t.z)<350&&!t.hit&&t.kind!="bus"&&!t.path.deck);Object.assign(g.c,{x:t.x+Math.cos(t.a)*3.4,z:t.z-Math.sin(t.a)*3.4,vx:-Math.cos(t.a)*17,vz:Math.sin(t.a)*17,h:t.a-1.57,y:t.y});return t.i');run(10)
   C='const t=g.traffic[%d];return [t.x,t.z,t.hit,t.a]'%i;a,c=ev(A,C),ev(B,C);ok('a crash is seen by both',a[2]>0 and c[2]>0,(a,c));run(20);a,c=ev(A,C),ev(B,C);ok('and the car ends up in the same place',((a[0]-c[0])**2+(a[1]-c[1])**2)**.5<2.5,(a,c))
   ev(B,'g.place({x:300,z:-300,dx:0,dz:1})');run(230);d=gap();ok('traffic agrees again afterwards',d[int(len(d)*.8)]<4,[round(v,1) for v in d[-12:]])
+  # day and night: the clock when together, the button when alone
+  N='return g.S.fog.density>.002';noon,late=1798196400000,1798225200000 # 25 December 2026, 12:00 and 20:00 in Sweden
+  def clock(t):
+    for g in G:g.evaluate('t=>{window.__now=t}',t)
+    run(20);return [ev(g,N) for g in G]
+  ok('light at noon for both',clock(noon)==[False,False]);ok('dark in the evening for both',clock(late)==[True,True])
+  B.click('#bnight');run(20);ok('nobody can switch it when together',[ev(g,N) for g in G]==[True,True] and 'real time' in B.inner_text('#toast'),B.inner_text('#toast'));clock(noon)
   # passers-by
   ev(A,'g.begin("walk")');ev(B,'g.begin("walk");Object.assign(me,{x:-33,z:228})');run(90)
-  PD='return W.peds.filter(p=>p.on&&Math.hypot(p.x-me.x,p.z-me.z)<60).map(p=>[p.i,p.x,p.z])';a={q[0]:q for q in ev(A,PD)};c={q[0]:q for q in ev(B,PD)};k=set(a)&set(c);d=[((a[i][1]-c[i][1])**2+(a[i][2]-c[i][2])**2)**.5 for i in k]
-  ok('the same passers-by',len(k)>=max(3,.7*len(a)) and max(d)<1.5,(sorted(a),sorted(c),d));ok('in the same clothes',ev(A,'return JSON.stringify(W.peds.map(p=>p.L))')==ev(B,'return JSON.stringify(W.peds.map(p=>p.L))'))
+  PD='return W.peds.filter(p=>p.on).map(p=>[p.i,p.x,p.z])';a={q[0]:q for q in ev(A,PD)};c={q[0]:q for q in ev(B,PD)};k=set(a)&set(c);d=[((a[i][1]-c[i][1])**2+(a[i][2]-c[i][2])**2)**.5 for i in k]
+  ok('the same passers-by',len(k)>=len(a)-2 and len(c)<=len(k)+2 and len(k)>5 and max(d)<1.5,(sorted(a),sorted(c),d));ok('in the same clothes',ev(A,'return JSON.stringify(W.peds.map(p=>p.L))')==ev(B,'return JSON.stringify(W.peds.map(p=>p.L))'))
   KD='return P.kids.map(k=>[k.x,k.z,k.mv&&k.mv.k])';a,c=ev(A,KD),ev(B,KD);ok('the three children are in the same place',max(((p[0]-q[0])**2+(p[1]-q[1])**2)**.5 for p,q in zip(a,c))<1.5,(a,c))
   i=ev(B,'const p=W.peds.filter(p=>p.on).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))[0];Object.assign(me,{x:p.x+.9,z:p.z,y:p.y,h:-1.57,mv:null});P.shove();return p.i');time.sleep(.2);run(5);ok('a push is seen by both',[ev(g,'return W.peds[%d].mv&&W.peds[%d].mv.k'%(i,i)) for g in G]==['oops']*2,[ev(g,'return W.peds[%d].mv'%i) for g in G])
   for g in G:g.evaluate('window.__g.render()');
@@ -43,6 +50,7 @@ with sync_playwright() as p:
   print('     largest message',[g.evaluate('window.big') for g in G],'bytes');ok('messages fit',all(g.evaluate('window.big')<1500 for g in G))
   # the leader leaves
   before=ev(B,T);A.evaluate('__bye()');A.close();G.remove(A);run(3);ok('the other one takes over without a jump',ev(B,'return g.SW.host') and sorted(((p[0]-q[0])**2+(p[1]-q[1])**2)**.5 for p,q in zip(before,ev(B,T)))[-2]<8);run(60);ok('and people keep walking',ev(B,'return W.peds.filter(p=>p.on&&p.path).length')>4)
+  B.click('#bnight');ok('alone the button works',ev(B,N));run(40);ok('and stays that way',ev(B,N));B.click('#bnight')
   C=player();ev(C,'g.begin("free")');run(120);G2=[B,C];a,c=ev(B,hit),ev(C,hit);ok('the next newcomer gets it all as well',set(a)==set(c),(len(a),len(c)))
   # mending: nobody near for three minutes
   ev(B,'for(const [k,v] of g.SW.brokenAt)g.SW.brokenAt.set(k,v-400);W.quit();g.place({x:-400,z:-500,dx:0,dz:1})');ev(C,'g.place({x:-400,z:-480,dx:0,dz:1})');run(420);a,c=ev(B,hit),ev(C,hit);ok('things get mended for everybody',len(a)<45 and abs(len(a)-len(c))<=8,(len(a),len(c)))

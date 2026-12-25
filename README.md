@@ -52,7 +52,7 @@ On a touch screen, use the on-screen buttons.
 
 Everyone who opens the game meets the others who are playing, up to 12 in one game; when it is full, the next one opens. Players in the public game have made-up names, and their own names never leave their browser. **Play with everyone** in the Friends panel switches it off.
 
-Players in one game share one world: the same cars and buses, the same passers-by, and a fence somebody knocks over is down for everyone. Things nobody is near are mended after three minutes. Day or night, the cats you look for and the stars you collect are your own.
+Players in one game share one world: the same cars and buses, the same passers-by, and a fence somebody knocks over is down for everyone. Things nobody is near are mended after three minutes. Day and night follow the sun over Nya Hovås; playing alone, you switch them yourself. The cats you look for and the stars you collect are your own.
 
 To play in private, press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no chat and no account, and the server stores nothing.
 

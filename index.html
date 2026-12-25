@@ -49,6 +49,7 @@ h1{font:italic 800 clamp(58px,16vw,104px)/.8 "Barlow Condensed","Arial Narrow",s
 body:has(#start:not([hidden])) #names{display:none}
 @media(max-width:760px){#start{padding-top:80px}}
 #invite{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}#invite[hidden]{display:none}#invite button{min-height:48px;padding:0 20px;border-radius:12px;font-size:20px;font-weight:700;background:rgba(255,255,255,.16);color:#fff}#invite span{flex:1 1 240px;font-size:16px;user-select:text;overflow-wrap:anywhere}.lnk{width:100%;min-height:44px;font:inherit;font-size:15px}
+#bnight.off{opacity:.45}
 #cr{margin-top:10px;font-size:14px}#cr summary{display:inline-flex;align-items:center;min-height:44px;padding-right:16px;cursor:pointer;opacity:.7;list-style:none;text-decoration:underline;text-underline-offset:3px}#cr summary::-webkit-details-marker{display:none}
 #osm{margin-top:2px;font-size:14px;opacity:.85}#osm a{color:#fff}
 #keys{display:none}@media(hover:hover) and (pointer:fine){#keys{display:block}}
@@ -74,7 +75,7 @@ body:has(#start:not([hidden])) #names{display:none}
 <p id="lead"></p>
 <p id="keys"></p>
 <div id="bar"><i></i><span></span></div>
-<div id="go" hidden><button id="free"></button><button id="walk"></button><button id="lap"></button></div>
+<div id="go" hidden><button id="walk"></button><button id="lap"></button></div>
 <claude-share style="display:inline-block;margin-top:12px"></claude-share><div id="invite" hidden><button></button><span role="status"></span></div><details id="cr"><summary></summary><div id="osm"></div></details>
 </div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
