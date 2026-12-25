@@ -1,6 +1,7 @@
 /* Traffic. Every car follows one continuous directed route (lanes, roundabouts and the roads leaving the map).
    A car is "position on the route + an offset that fades out", so after a crash it drives back to its lane instead of jumping. */
 import * as T from 'three';
+import { SIGNS } from './bus.js';
 const { sin, cos, abs, min, max, hypot, atan2, sqrt, exp, floor, round, PI } = Math;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => atan2(sin(a), cos(a));
 
@@ -29,12 +30,13 @@ export function createTraffic(env) {
   const paths = env.routes.map((r, i) => makePath(r, env, i)), cars = [], o1 = {}, o2 = {}, o3 = {};
   const KIND = { est: { hl: 2.33, ax: 1.35, hw: .9, m: 1, w: .34, c: [1.2, -1.2] }, hat: { hl: 2.05, ax: 1.35, hw: .87, m: .85, w: .32, c: [1.05, -1.05] }, suv: { hl: 2.32, ax: 1.35, hw: .93, m: 1.25, w: .37, c: [1.25, -1.25] }, van: { hl: 2.6, ax: 1.35, hw: .98, m: 1.6, w: .36, c: [1.6, 0, -1.6] }, bus: { hl: 6, ax: 2.95, hw: 1.26, m: 7, w: .48, c: [5, 2.5, 0, -2.5, -5] } };
   for (const k in KIND) if (env.fleet[k]) { const f = env.fleet[k]; Object.assign(KIND[k], { w: f.R, tr: f.tr, lf: f.lampF, lr: f.lampR }); }
-  env.routes.forEach((r, i) => { for (let k = 0; k < r.c; k++) {
-    const q = rnd(), kind = r.n === 'bus' ? 'bus' : q < .4 ? 'est' : q < .62 ? 'hat' : q < .87 ? 'suv' : 'van', L = paths[i].len;
-    cars.push({ i: cars.length, path: paths[i], kind, k: KIND[kind], s: (k + .15 + rnd() * .6) / r.c * L, f: .88 + rnd() * .2, cv: 0, x: 0, y: 0, z: 0, a: 0, vx: 0, vz: 0, w: 0, ox: 0, oz: 0, hit: 0, wait: 0, honk: 0, gap: 99, blk: null, brake: 0, roll: rnd() * 6, haz: 0, stop: 0, wob: 0, col: kind === 'van' ? [0xf0f0ee, 0xf0f0ee, 0x2c4a6e][floor(rnd() * 3)] : colours[floor(rnd() * colours.length)] });
+  /* the route called `bus` only places the stop and the benches; its random numbers are still drawn, so that nothing else moves */
+  env.routes.forEach((r, i) => { if (r.n === 'bus') { for (let k = 0; k < 10; k++) rnd(); return; } const line = SIGNS.findIndex(q => q[0] === r.n), rnd_ = rnd; for (let k = 0; k < r.c; k++) {
+    const rnd = line < 0 ? rnd_ : () => .5, q = rnd(), kind = line >= 0 ? 'bus' : q < .4 ? 'est' : q < .62 ? 'hat' : q < .87 ? 'suv' : 'van', L = paths[i].len;
+    cars.push({ i: cars.length, path: paths[i], kind, k: KIND[kind], s: (k + .15 + rnd() * .6) / r.c * L, f: .88 + rnd() * .2, cv: 0, x: 0, y: 0, z: 0, a: 0, vx: 0, vz: 0, w: 0, ox: 0, oz: 0, hit: 0, wait: 0, honk: 0, gap: 99, line, blk: null, brake: 0, roll: rnd() * 6, haz: 0, stop: 0, wob: 0, col: kind === 'van' ? [0xf0f0ee, 0xf0f0ee, 0x2c4a6e][floor(rnd() * 3)] : colours[floor(rnd() * colours.length)] });
   } });
   const slots = {}, mesh = {}, byKind = k => cars.filter(c => c.kind === k);
-  for (const k in KIND) { const L = byKind(k); if (!L.length) continue; mesh[k] = inst(geo[k], k === 'bus' ? mats.bus : env.fleet[k].mat, L, () => k === 'bus' ? 0xffffff : null); L.forEach((c, i) => { slots[c.i] = i; if (k !== 'bus') mesh[k].setColorAt(i, new T.Color(c.col)); }); mesh[k].frustumCulled = false; }
+  for (const k in KIND) { const L = byKind(k); if (!L.length) continue; mesh[k] = inst(geo[k], k === 'bus' ? mats.bus : env.fleet[k].mat, L, () => k === 'bus' ? 0xffffff : null); L.forEach((c, i) => { slots[c.i] = i; if (k !== 'bus') mesh[k].setColorAt(i, new T.Color(c.col)); }); mesh[k].frustumCulled = false; if (k === 'bus') mesh[k].geometry.setAttribute('ln', new T.InstancedBufferAttribute(new Float32Array(L.map(c => c.line)), 1)); }
   const wheels = inst(geo.wheel, mats.wheel, new Array(cars.length * 4).fill(0), () => null); wheels.frustumCulled = false;
   const buses = byKind('bus'), busW = geo.busWheel && buses.length ? inst(geo.busWheel, mats.wheel, new Array(buses.length * 4).fill(0), () => null) : null; if (busW) busW.frustumCulled = false;
   const lampMat = new T.MeshBasicMaterial({ toneMapped: true }), lights = inst(geo.lamp, lampMat, new Array(cars.length * 8).fill(0), () => 0xffffff, false); lights.frustumCulled = false;

@@ -383,9 +383,9 @@ const TG={};let BUS_MATS;{for(const k of['est','hat','suv','van'])TG[k]=FLEET[k]
  const BUS=busModel({std,tex,cv});TG.bus=BUS.geo;TG.busWheel=BUS.wheel;BUS_MATS=BUS.mats;
  TG.wheel=FLEET.wheel;TG.lamp=new T.SphereGeometry(.5,12,8)}
 let stops_=[];
-const TF=createTraffic({S,inst,geo:TG,fleet:FLEET,mats:{bus:BUS_MATS,wheel:std({vertexColors:true,roughness:.6,metalness:.4,side:T.DoubleSide})},routes:WD.routes,rings:WD.ring,height,roadY,cell,LX,LZ,colours:cols,rnd,player:{get x(){return c.x},get y(){return c.y},get z(){return c.z},get h(){return c.h}},eye:()=>cam.position,night:()=>night,onHonk:t=>horn(t),fences:{sweep},busStops:p=>p.n=='bus'?stops_:[]}),traffic=TF.cars;
+const TF=createTraffic({S,inst,geo:TG,fleet:FLEET,mats:{bus:BUS_MATS,wheel:std({vertexColors:true,roughness:.6,metalness:.4,side:T.DoubleSide})},routes:WD.routes,rings:WD.ring,height,roadY,cell,LX,LZ,colours:cols,rnd,player:{get x(){return c.x},get y(){return c.y},get z(){return c.z},get h(){return c.h}},eye:()=>cam.position,night:()=>night,onHonk:t=>horn(t),fences:{sweep},busStops:p=>p.n=='bus-x2s'?stops_:[]}),traffic=TF.cars;
 const shopGlass=(()=>{const w=()=>tex(cv(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)}));return glaze(std({map:w(),emissiveMap:w(),emissive:0xffffff,emissiveIntensity:0,roughness:.12,metalness:.1,vertexColors:true}),1)})();
-const ST=buildStreet({S,std,cv,tex,inst,breakables:BR,big,gy,cell,rdAt,inGap,put,world:WD,paint,flat,white,nightMats,litMats,leafM,touch,rnd,paths:TF.paths,shopGlass});stops_=ST.stops;
+const ST=buildStreet({S,std,cv,tex,inst,breakables:BR,big,gy,cell,rdAt,inGap,put,world:WD,paint,flat,white,nightMats,litMats,leafM,touch,rnd,paths:TF.paths,shopGlass});{const P=TF.paths,a=P.find(p=>p.n=='bus'),b=P.find(p=>p.n=='bus-x2s'),u={},v={};stops_=ST.stops.map(s=>{let m=9e9,q=0;a.at(s,u);for(let t=0;t<b.len;t++){b.at(t,v);const d=hypot(u.x-v.x,u.z-v.z);if(d<m){m=d;q=t}}return q})}
 const kitCh=[],SC=buildSchools({kitCh,S,std,cv,tex,inst,big,gy,seg,breakables:BR,litMats,nightMats,leafM,bush,rnd,touch,cell,rdAt,rockM,stoneM,nobStair:NOB,uxAt,asph,down:DOWN,young:FL.fir,brook:{stream:STREAM,waterY,terrace:STEP},gymGlass:glaze(shopGlass.clone(),2)},ST);
 const GR=createGrass({S,heights:HN,nx:TR.nx,nz:TR.nz,step:TR.s,x0:hx0,z0:hz0,cover:coverImg,ground:gt,roads:sdfT,cell,sunDir,X0,Z0,touch});
 /* street lamps */

@@ -3,6 +3,8 @@ import * as T from 'three';
 import { join } from './street.js';
 const { PI, abs, asin, sin, cos } = Math;
 const B = (w, h, d, x = 0, y = 0, z = 0) => new T.BoxGeometry(w, h, d).translate(x, y, z);
+/* The real lines. 82 follows Klåvavägen and turns off along Brottkärrsvägen; X2 leaves Säröleden, runs along Hovås Allé and on down Billdalsvägen. */
+export const SIGNS = [['bus-82s', '82', 'Lillövägen'], ['bus-82n', '82', 'Marklandsgatan'], ['bus-x2s', 'X2', 'Snipen'], ['bus-x2n', 'X2', 'Operan']];
 export function busModel({ std, tex, cv }) {
   const BLUE = 0x0a7cc4, DEEP = 0x075a94, DARK = 0x15181c, RUB = 0x0b0c0e, AX = 2.95, L = [], P = (g, c, m = 0) => L.push([g, c, m]);
   const zF = (x, y) => 6 - .16 * abs(x / 1.25) ** 3 - Math.max(0, y - 1) * .045;
@@ -26,8 +28,10 @@ export function busModel({ std, tex, cv }) {
   // displays
   const disp = (w, h, uv0, uv1, set) => { const g = new T.PlaneGeometry(w, h), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, uv0 + (uv1 - uv0) * u.getY(i)); set(g); P(g, 0xffffff, 2); };
   disp(2.0, .33, .5, 1, g => g.translate(0, 2.67, 5.95)); disp(1.2, .2, .5, 1, g => g.rotateY(-PI / 2).translate(-1.262, 2.56, 3.4)); disp(1.2, .2, .5, 1, g => g.rotateY(PI / 2).translate(1.262, 2.56, 3.4)); disp(.42, .26, 0, .5, g => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * .2); g.rotateY(PI).translate(.55, 2.68, -6.012); });
-  const led = tex(cv(1024, 340, g => { g.fillStyle = '#070503'; g.fillRect(0, 0, 1024, 340); g.fillStyle = '#ffab2e'; g.textBaseline = 'middle'; g.font = '700 128px "Barlow Condensed","Arial Narrow",Arial'; g.fillText('82', 28, 90); g.fillText('Brottkärrsmotet', 220, 90); g.fillText('82', 36, 258); g.fillStyle = 'rgba(7,5,3,.55)'; for (let x = 0; x < 1024; x += 8) g.fillRect(x, 0, 2, 340); for (let y = 0; y < 340; y += 8) g.fillRect(0, y, 1024, 2); }));
-  const mats = [std({ vertexColors: true, roughness: .3, metalness: .2, envMapIntensity: 1.2, side: T.DoubleSide }), std({ vertexColors: true, roughness: .05, metalness: .55, envMapIntensity: 1.7, transparent: true, opacity: .62, depthWrite: false, side: T.DoubleSide }), new T.MeshBasicMaterial({ map: led })];
+  /* all displays share one texture with a band for each line and direction, from the bottom up; `ln` on each bus picks its band */
+  const led = tex(cv(1024, 340 * SIGNS.length, (g, w, h) => { g.fillStyle = '#070503'; g.fillRect(0, 0, 1024, 340 * SIGNS.length); g.fillStyle = '#ffab2e'; g.textBaseline = 'middle'; g.font = '700 128px "Barlow Condensed","Arial Narrow",Arial'; SIGNS.forEach(([, n, to], i) => { const y = 340 * (SIGNS.length - 1 - i); g.fillText(n, 28, y + 90); g.fillText(to, 220, y + 90, 780); g.fillText(n, 36, y + 258); }); g.fillStyle = 'rgba(7,5,3,.55)'; for (let x = 0; x < 1024; x += 8) g.fillRect(x, 0, 2, 340 * SIGNS.length); for (let y = 0; y < 340 * SIGNS.length; y += 8) g.fillRect(0, y, 1024, 2); }));
+  const ledM = new T.MeshBasicMaterial({ map: led }); ledM.onBeforeCompile = s => { s.vertexShader = 'attribute float ln;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv.y=(vMapUv.y+ln)/${SIGNS.length}.;`); };
+  const mats = [std({ vertexColors: true, roughness: .3, metalness: .2, envMapIntensity: 1.2, side: T.DoubleSide }), std({ vertexColors: true, roughness: .05, metalness: .55, envMapIntensity: 1.7, transparent: true, opacity: .62, depthWrite: false, side: T.DoubleSide }), ledM];
   const W = [[new T.CylinderGeometry(.48, .48, .27, 32, 1).rotateZ(PI / 2), 0x141416], [new T.TorusGeometry(.445, .036, 8, 32).rotateY(PI / 2).translate(.115, 0, 0), 0x1b1b1e], [new T.CylinderGeometry(.3, .3, .275, 28).rotateZ(PI / 2), 0x9aa1a6], [new T.TorusGeometry(.29, .02, 8, 28).rotateY(PI / 2).translate(.138, 0, 0), 0xc3c9cd], [new T.CylinderGeometry(.105, .13, .1, 18).rotateZ(-PI / 2).translate(.16, 0, 0), 0xb4babf]]; for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; W.push([new T.CylinderGeometry(.014, .014, .03, 6).rotateZ(PI / 2).translate(.146, sin(a) * .165, cos(a) * .165), 0x5d6468]); W.push([new T.CylinderGeometry(.027, .027, .01, 10).rotateZ(PI / 2).translate(.1385, sin(a + .3) * .235, cos(a + .3) * .235), 0x25282b]); }
   return { geo: join(L), mats, wheel: join(W) };
 }
