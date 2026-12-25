@@ -33,7 +33,7 @@ cd .. || exit 1
 node -e 'const fs=require("fs"),f="js/online.js",s=fs.readFileSync(f,"utf8"),n=s.replace(/export const ROOM_SERVER = .*;/,()=>"export const ROOM_SERVER = \x27"+process.argv[1].replace("https:","wss:")+"\x27;");if(!n.includes(process.argv[1].slice(6)))process.exit(1);fs.writeFileSync(f,n)' "$URL" || stop "js/online.js could not be changed."
 git diff --quiet -- js/online.js || git commit -q -m "Connect the game to the multiplayer relay" -- js/online.js || stop "The commit failed."
 echo "Relay: $URL"
-echo; git log --oneline origin/main..HEAD 2>/dev/null
+echo; git --no-pager log --oneline origin/main..HEAD 2>/dev/null
 read -r -p "Publish these commits on GitHub now? (y/n) " a
 if [ "$a" = y ] || [ "$a" = Y ]; then git push || stop "The push failed."; echo "Done. The website updates in a minute or two."; else echo "Not pushed. Run git push when you are ready."; fi
 read -r -p "Press Enter to close. "
