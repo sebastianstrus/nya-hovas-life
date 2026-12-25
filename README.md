@@ -52,6 +52,8 @@ On a touch screen, use the on-screen buttons.
 
 Everyone who opens the game meets the others who are playing, up to 12 in one game; when it is full, the next one opens. Players in the public game have made-up names, and their own names never leave their browser. **Play with everyone** in the Friends panel switches it off.
 
+Players in one game share one world: the same cars and buses, the same passers-by, and a fence somebody knocks over is down for everyone. Things nobody is near are mended after three minutes. Day or night, the cats you look for and the stars you collect are your own.
+
 To play in private, press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no chat and no account, and the server stores nothing.
 
 A small relay in `server/` passes each player's position and moves on to the others. It runs on Cloudflare Workers, and the free plan is enough for a small number of players. To set it up:
@@ -82,6 +84,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |
 | `js/walk.js`, `js/folk.js`, `js/party.js` | Walking, cats, people and playing together |
+| `js/shared.js` | Keeps traffic, broken things and passers-by the same for everyone |
 | `js/online.js` | Rooms, invitation links and the connection to the relay |
 | `js/fx.js` | Lighting effects and colour |
 | `assets/` | Map, terrain, houses, trees, textures and the car model |
@@ -96,11 +99,12 @@ pip install playwright && playwright install chromium
 python3 tests/test_buttons.py      # every button and key on foot, phone and desktop
 python3 tests/test_two_players.py  # two players in a simulated room
 python3 tests/test_online.py       # real browsers through the real relay (needs Node.js)
+python3 tests/test_shared_world.py # two players see the same world
 python3 tests/test_cat_hunt.py     # finds all ten cats, then looks for gaps in walls
 python3 tests/test_live_loop.py    # the game starts and keeps running
 ```
 
-They need no graphics card, so they take a few minutes. `test_buttons.py` and `test_online.py` count failures; the others print what happened. Screenshots go to `tests/out/`.
+They need no graphics card, so they take a few minutes. `test_buttons.py`, `test_shared_world.py` and `test_online.py` count failures; the others print what happened. Screenshots go to `tests/out/`.
 
 ## Credits
 
