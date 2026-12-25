@@ -63,6 +63,8 @@ npx wrangler login
 npx wrangler deploy
 ```
 
+On a Mac you can double-click `server/deploy.command` instead: it does all of this and the next step too.
+
 Put the address that `deploy` prints into `ROOM_SERVER` in `js/online.js`, starting with `wss://` instead of `https://`. While it is empty, the game is single player and hides the invitation button. Pages that may connect are listed in `ALLOWED_ORIGINS` in `server/wrangler.jsonc`.
 
 To try it on your own computer, run `npm run dev` in `server/`, serve the game on port 8000 and open <http://localhost:8000/?server=ws://localhost:8787>.
