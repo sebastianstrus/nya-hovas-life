@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Nya Hovås Life</title>
+<meta name="claude:search" content="A 3D open-world game in the browser, set in a real Swedish neighbourhood, Nya Hovås near Göteborg, rebuilt from OpenStreetMap streets and buildings. Drive a yellow supercar freely or against the clock, or make your own character and walk around: play tag, bounce on trampolines, throw snowballs, kick a football, dance, collect golden stars, pet cats and find ten lost cats, alone or together with friends invited to the page. Traffic, minimap, day and night, touch and keyboard controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,800&display=swap">
+<style>
+:root{color-scheme:dark;--y:#ffd21f;--ink:#fff;--pane:rgba(22,20,26,.58)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#d99a6c;overscroll-behavior:none}
+body{font:500 17px/1.25 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{display:block}#c{position:fixed;inset:0;width:100%;height:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 5px rgba(0,0,0,.55)}
+#map{position:absolute;left:14px;top:14px;width:118px;height:118px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:#40543d}
+#where{position:absolute;left:144px;top:20px;right:120px}
+#street{font-size:23px;font-weight:700;line-height:1.05}
+#alt{margin-top:3px;font-size:17px}
+#race{margin-top:6px;font-size:18px;font-variant-numeric:tabular-nums}
+#menu{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:44px 44px;gap:8px;pointer-events:auto}
+#menu button{width:44px;height:44px;border-radius:12px;background:var(--pane);display:grid;place-items:center}
+#menu svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#spd{position:absolute;right:22px;bottom:22px;text-align:right;line-height:.8}
+#spd b{font:italic 800 76px/.8 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
+#spd span{display:block;margin-top:9px;font-size:18px}
+#rev{height:7px;width:150px;margin:11px 0 0 auto;background:rgba(0,0,0,.4);transform:skewX(-20deg)}#rev i{display:block;height:100%;width:0;background:var(--y)}
+#toast{position:absolute;left:0;right:0;top:27%;text-align:center;font:italic 800 38px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--y);opacity:0;transition:opacity .25s}
+#touch{position:fixed;inset:auto 0 0 0;height:210px;pointer-events:none;display:none}
+.t #touch{display:block}.t #spd{bottom:218px;right:18px}.t #spd b{font-size:56px}.t #rev{width:110px}
+#steer{position:absolute;left:14px;bottom:34px;width:min(47vw,240px);height:104px;border-radius:52px;background:var(--pane);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
+#steer::before,#steer::after{content:"";position:absolute;top:42px;width:15px;height:15px;border:solid rgba(255,255,255,.75);border-width:3px 0 0 3px}
+#steer::before{left:18px;transform:rotate(-45deg)}#steer::after{right:18px;transform:rotate(135deg)}
+#knob{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;border-radius:50%;background:#fff;opacity:.9}
+.p{position:absolute;pointer-events:auto;border-radius:20px;background:var(--pane)!important;border:2px solid rgba(255,255,255,.35)!important;font-weight:700!important;font-size:18px!important}
+.p.on{background:rgba(255,255,255,.45)!important}
+#gas{right:14px;bottom:34px;width:84px;height:132px;background:var(--y)!important;color:#1c1700!important;border:0!important}#gas.on{background:#fff!important}
+#brk{right:108px;bottom:34px;width:72px;height:76px}#hb{right:108px;bottom:118px;width:72px;height:48px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:22px 22px 30px;background:linear-gradient(transparent 30%,rgba(35,14,16,.78));text-shadow:0 2px 10px rgba(0,0,0,.4)}
+#start>div:not(#lang){width:100%;max-width:620px;margin:0 auto}
+h1{font:italic 800 clamp(58px,16vw,104px)/.8 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 .36em;text-wrap:balance}
+#start p{margin:0 0 18px;font-size:19px;max-width:30em}
+#go{display:flex;gap:10px;flex-wrap:wrap}
+#go button{flex:1 1 150px;min-height:58px;border-radius:12px;font-size:22px;font-weight:700;background:var(--y);color:#1c1700;text-shadow:none}
+#go button+button{background:#fff}#go button#lap{flex:0 1 auto;padding:0 20px;background:rgba(255,255,255,.16);color:#fff}
+#bar{height:58px;border-radius:12px;background:rgba(0,0,0,.4);overflow:hidden;position:relative}#bar i{position:absolute;inset:0;width:4%;background:var(--y);transition:width .2s}#bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-weight:700}
+#lang{position:absolute;top:18px;right:18px;display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--pane)}#lang button{min-height:44px;padding:0 16px;border-radius:10px;font-size:18px;font-weight:700}#lang button[aria-pressed=true]{background:#fff;color:#1c1700;text-shadow:none}
+#osm{margin-top:14px;font-size:14px;opacity:.85}#osm a{color:#fff}
+#keys{display:none}@media(hover:hover) and (pointer:fine){#keys{display:block}}
+@media(max-height:480px){h1{font-size:54px}#touch{height:180px}#steer,#gas,#brk{bottom:18px}#hb{bottom:102px}.t #spd{bottom:auto;top:14px;right:0;left:0;text-align:center}.t #rev{margin:9px auto 0}#map{width:92px;height:92px}#where{left:118px}}
+@media(max-width:420px){#go{flex-direction:column}#go button{flex:none;min-height:54px}#map{width:100px;height:100px}#where{left:124px;right:116px}#street{font-size:20px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+<canvas id="map" width="236" height="236"></canvas>
+<div id="where"><div id="street">Nya Hovås</div><div id="alt"></div><div id="race"></div></div>
+<div id="menu">
+<button id="bcam"><svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zM15 11l6-3v8l-6-3"/></svg></button>
+<button id="bnight"><svg viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/></svg></button>
+<button id="bsnd"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button>
+<button id="brst"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M7 2v4h4"/></svg></button>
+</div>
+<div id="toast"></div>
+<div id="spd"><b id="kmh">0</b><span><i id="gl" style="font-style:normal"></i> <em id="gear" style="font-style:normal">1</em></span><div id="rev"><i></i></div></div>
+</div>
+<div id="touch" hidden><div id="steer"><div id="knob"></div></div><button class="p" id="hb"></button><button class="p" id="brk"></button><button class="p" id="gas"></button></div>
+<div id="start"><div id="lang" role="group" aria-label="Language"><button data-l="en">English</button><button data-l="sv">Svenska</button></div><div>
+<h1>Nya Hovås Life</h1>
+<p id="lead"></p>
+<p id="keys"></p>
+<div id="bar"><i></i><span></span></div>
+<div id="go" hidden><button id="free"></button><button id="walk"></button><button id="lap"></button></div>
+<claude-share style="display:inline-block;margin-top:12px"></claude-share><div id="osm"></div>
+</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module" src="./js/game.js"></script>
+</body></html>
