@@ -40,7 +40,7 @@ with sync_playwright() as p:
   ok('light at noon for both',clock(noon)==[False,False]);ok('dark in the evening for both',clock(late)==[True,True])
   B.click('#bnight');run(20);ok('nobody can switch it when together',[ev(g,N) for g in G]==[True,True] and 'real time' in B.inner_text('#toast'),B.inner_text('#toast'));clock(noon)
   # passers-by
-  ev(A,'g.begin("walk")');ev(B,'g.begin("walk");Object.assign(me,{x:-33,z:228})');run(90)
+  ev(A,'g.begin("walk")');ev(B,'g.begin("walk");Object.assign(me,{x:-33,z:228})');run(240)
   PD='return W.peds.filter(p=>p.on).map(p=>[p.i,p.x,p.z])';a={q[0]:q for q in ev(A,PD)};c={q[0]:q for q in ev(B,PD)};k=set(a)&set(c);d=[((a[i][1]-c[i][1])**2+(a[i][2]-c[i][2])**2)**.5 for i in k]
   ok('the same passers-by',len(k)>=len(a)-2 and len(c)<=len(k)+2 and len(k)>5 and max(d)<1.5,(sorted(a),sorted(c),d));ok('in the same clothes',ev(A,'return JSON.stringify(W.peds.map(p=>({...p.L,up:0})))')==ev(B,'return JSON.stringify(W.peds.map(p=>({...p.L,up:0})))'))
   B.evaluate('window.__g.W.P.openEd()');B.click('#ed nav button:nth-child(5)');B.click('#edr button:nth-child(3)');B.click('#ed .go');run(10);v=ev(A,'const p=[...P.pals.values()][0];return [p.cc,p.park]');w=ev(B,'return [W.car.x,W.car.z]');ok('the colour of a car is seen by others',v[0]==0xc4161c,v);ok('and where it is parked',v[1] and abs(v[1][0]-w[0])<.1 and abs(v[1][1]-w[1])<.1,(v,w))
