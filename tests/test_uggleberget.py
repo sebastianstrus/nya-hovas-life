@@ -1,5 +1,5 @@
 """Uggleberget by number 12 and Berguven 34: the foot and cycle path is level with the street, free from trees, and a car gets from the street to the parking bays. Exits with 1 if a check fails."""
-import harness,sys
+import re,json,harness,sys
 from playwright.sync_api import sync_playwright
 CYC='[[-106,343,36.2],[-100.2,346.9,36.5],[-94.6,349,36.72],[-89.1,351.5,36.92],[-83.6,354.1,37.15],[-77.8,355.9,37.4],[-71.9,357.5,37.65],[-66.2,359,37.92],[-59.1,360.5,38.25],[-53.2,361.7,38.55],[-47.3,362.95,38.85],[-41.5,364.1,39.2],[-35.4,365.4,39.5],[-29.3,366.7,39.8],[-23.3,367.8,40.05],[-17.3,368.7,40.3],[-11.4,369.7,40.6],[-4,370.8,40.9],[2.1,371.4,41.2],[8.2,371.9,41.5],[14,372.4,41.8],[20.2,372.9,42],[26,373.6,42.3],[32.2,374.4,42.6],[37.1,375.3,42.85],[41.5,376.6,43],[45.6,378.7,43.25]]'
 bad=[]
@@ -18,5 +18,12 @@ with sync_playwright() as p:
   j=max((abs(a[3]-c[3]) for a,c in zip(r,r[1:]) if a[2]==c[2] and abs(a[0]-c[0])<.6),default=9);ok('no hump on the road by the steps',j<.06,j)
   h=g.evaluate("[5.6,7,9,11,12.8].map(x=>__g.gy(x,392))");ok('level floor in front of the garage door',max(h)-min(h)<.02,h)
   r=g.evaluate("()=>{const L=[[-108,362.2],[-102.55,360.1],[-98.35,358.45],[-96.96,357.9],[-93.6,356.6],[-91.5,355.8],[-90,354.5]],o=[];for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,d]=L[i];for(let t=0;t<1;t+=.1)o.push(__g.height(a+(c-a)*t,b+(d-b)*t))}return o}");ok('the steps lead down to the street',max(abs(a-c) for a,c in zip(r,r[1:]))<.42,r);r=g.evaluate("()=>{const m=[];for(let x=-106;x<-86;x+=.5){const z=354.45+(x+95)*.53-.6;m.push(Math.abs(__g.height(x,z)-__g.gy(x,z)))}return Math.max(...m)}");ok('nothing of the steps stands on the path',r<.05,r)
+  # the lower part, from the side street to the roundabout
+  LOW=json.loads(re.search(r'const CYW=(\[\[.*?\]\]);',open(harness.ROOT+'/js/game.js').read()).group(1))
+  r=g.evaluate("(C)=>{const o=[];for(let i=1;i<C.length-2;i++){const[a,b]=C[i-1],[c,d]=C[i],l=Math.hypot(c-a,d-b),nx=(d-b)/l,nz=-(c-a)/l;for(let s=0;s<l;s+=.5){const x=a+(c-a)*s/l,z=b+(d-b)*s/l,y0=__g.gy(x+nx*.5,z+nz*.5);let m=0;for(let w=.5;w<=4.9;w+=.2)m=Math.max(m,Math.abs(__g.gy(x+nx*w,z+nz*w)-y0));o.push([+x.toFixed(1),+m.toFixed(3)])}}return o.filter(q=>q[1]>.08)}",LOW);ok('the lower path is flat over its whole width',not r,r)
+  mid=lambda x:next(((a[0]+(b[0]-a[0])*t+(b[1]-a[1])/l*2.6,a[1]+(b[1]-a[1])*t-(b[0]-a[0])/l*2.6) for a,b in zip(LOW,LOW[1:]) if a[0]<=x<=b[0] for l in [((b[0]-a[0])**2+(b[1]-a[1])**2)**.5] for t in [(x-a[0])/(b[0]-a[0])]))
+  for x0,x1 in((-122,-135),(-135,-150),(-152,-166),(-166,-176)):
+    r=g.evaluate(D,[mid(x0),mid(x1)]);ok('nothing stands in the way on the lower path %d'%x0,r[0]<1.6,r)
+  r=g.evaluate(D,[[-108.5,335.5],[-114,343]]);ok('a car comes out of the side street over the crossing',r[0]<1.6,r)
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)
