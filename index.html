@@ -64,7 +64,7 @@ body:has(#start:not([hidden])) #names{display:none}
 #osm{margin-top:2px;font-size:14px;opacity:.85}#osm a{color:#fff}
 #keys{display:none}@media(hover:hover) and (pointer:fine){#keys{display:block}}
 @media(max-height:480px){h1{font-size:54px}#touch{height:180px}#steer,#gas,#brk{bottom:18px}#hb{bottom:102px}.t #spd{bottom:auto;top:14px;right:0;left:0;text-align:center}.t #rev{margin:9px auto 0}#map{width:92px;height:92px}#where{left:118px}}
-@media(max-width:420px){#go button{min-height:54px}#go #walk,#go #jet{flex:1 0 100%}#go button#lap,#go button#recs{flex:1 1 0;padding:0 10px}#map{width:100px;height:100px}#where{left:124px;right:116px}#street{font-size:20px}}
+@media(max-width:420px){#go button{min-height:54px}#go #walk{flex:1 0 100%}#go button#lap,#go button#recs{flex:1 1 0;padding:0 10px}#map{width:100px;height:100px}#where{left:124px;right:116px}#street{font-size:20px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
@@ -86,7 +86,7 @@ body:has(#start:not([hidden])) #names{display:none}
 <p id="lead"></p>
 <p id="keys"></p>
 <div id="bar"><i></i><span></span></div>
-<div id="go" hidden><button id="walk"></button><button id="jet"></button><button id="lap"></button><button id="recs"></button></div>
+<div id="go" hidden><button id="walk"></button><button id="lap"></button><button id="recs"></button></div>
 <claude-share style="display:inline-block;margin-top:12px"></claude-share><div id="invite" hidden><button></button><span role="status"></span></div><details id="fs" hidden><summary></summary><ol></ol></details><details id="cr"><summary></summary><div id="osm"></div></details>
 </div></div>
 <div id="tall"></div><div id="gone" hidden></div>
