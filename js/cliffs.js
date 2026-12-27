@@ -3,6 +3,7 @@
    whatever bumps into the rock both use it. */
 import * as T from 'three';
 import { NOISE, SEA } from './ocean.js';
+import { createFall } from './fall.js';
 const { sin, cos, abs, min, max, hypot, floor, round, sqrt, PI, atan2 } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const H3 = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const N3 = (x, y, z) => { const i = floor(x), j = floor(y), k = floor(z), u = x - i, v = y - j, w = z - k, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), c = w * w * (3 - 2 * w); return lerp(lerp(lerp(H3(i, j, k), H3(i + 1, j, k), a), lerp(H3(i, j + 1, k), H3(i + 1, j + 1, k), a), b), lerp(lerp(H3(i, j, k + 1), H3(i + 1, j, k + 1), a), lerp(H3(i, j + 1, k + 1), H3(i + 1, j + 1, k + 1), a), b), c); };
@@ -13,25 +14,28 @@ const FX = -2560, CAVES = [[-2322, 13], [-2905, 15]], STACKS = [[-2226, -800, 13
 const base = (x, z) => { const qx = abs(x + 2720) - 580, qz = abs(z + 1235) - 285, d = hypot(max(qx, 0), max(qz, 0)) + min(max(qx, qz), 0) - 45; return d - (F3(x / 170, 3.3, z / 170, 2) - .5) * 88 - (F3(x / 44, 9.1, z / 44, 3) - .5) * 30; };
 const face = x => { let a = -760, b = -1100; for (let i = 0; i < 80; i++) { const z = lerp(a, b, i / 80); if (base(x, z) < 0) return z; } return b; };
 const FZ = face(FX), CZ = CAVES.map(([x]) => face(x));
-export const FALL = { x: FX, z: FZ + 11, r: 25, top: 37 };
+/* where the water leaves the rock, how high up, and how far out it lands */
+export const FALL = { x: FX, z: FZ + 11, top: 58, land: FZ + 16.5 };
 const land = (x, z) => { let d = base(x, z); if (d < 60) { const wob = (N3(x / 9, 1.7, z / 9) - .5) * 5; d = max(d, 19 + wob - hypot((x - FX) / 1.7, z - FZ + 5)); { const t = clamp((FX - x) / 78, -.8, 1), w = 14 - 12 * t * t; if (abs(x - FX) < 78) d = max(d, min(w + wob * .5 - abs(z - FZ - 9 - 7 * max(0, t)), 14)); } CAVES.forEach(([cx, r], i) => { d = max(d, r + wob - hypot(x - cx, (z - CZ[i] + 3) * .72)); }); } return d; };
 const stackR = (s, a) => s[2] * (.78 + .5 * F3(cos(a) * 1.3 + s[0], s[1], sin(a) * 1.3, 3));
 export const field = (x, z) => { let d = land(x, z); for (const s of STACKS) { const r = hypot(x - s[0], z - s[1]); if (r < s[2] * 1.3 + 40) d = min(d, r - stackR(s, atan2(x - s[0], z - s[1]))); } return d; };
-const topAt = (x, z) => 38 + 36 * F3(x / 120, 5.5, z / 120, 3) * smooth(-3420, -3240, x) * smooth(-2040, -2170, x) - 9 * smooth(60, 0, hypot(x - FX, z - FZ)) + 4 * (N3(x / 13, 2, z / 13) - .5);
+const topAt0 = (x, z) => 38 + 36 * F3(x / 120, 5.5, z / 120, 3) * smooth(-3420, -3240, x) * smooth(-2040, -2170, x) + 4 * (N3(x / 13, 2, z / 13) - .5)
+
+const topAt = (x, z) => { const d = hypot(x - FX, z - FZ + 6), k = smooth(170, 60, d); return lerp(topAt0(x, z), FALL.top + 9 + 7 * (N3(x / 21, 6, z / 21) - .5) - 9.5 * smooth(15, 7, abs(x - FX)) * smooth(-4, -14, z - FZ), k); };
 
 export function rockMat(std) {
   const m = std({ vertexColors: true, roughness: .94 }); m.defines = { ...m.defines, DRY: '' };
   m.onBeforeCompile = q => { q.uniforms.nz = { value: NOISE() }; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 rP,rN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nrP=(modelMatrix*vec4(position,1.)).xyz;rN=normalize(mat3(modelMatrix)*normal);');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 rP,rN;uniform sampler2D nz;vec4 tri(vec3 p,vec3 w){return texture2D(nz,p.zy)*w.x+texture2D(nz,p.xz)*w.y+texture2D(nz,p.xy)*w.z;}float rkH;float rkW;`).replace('#include <map_fragment>', `{vec3 w=pow(abs(normalize(rN)),vec3(3.));w/=w.x+w.y+w.z;vec3 p=rP;vec4 a=tri(p/21.,w),b=tri(p/6.3+.37,w),c=tri(p/1.55+.11,w);float st=texture2D(nz,vec2((p.x+p.z)/19.,p.y/90.)).r,bd=texture2D(nz,vec2(p.y/17.+a.r*.35,(p.x+p.z)/260.)).r;
-rkH=a.r*1.5+(smoothstep(.02,.40,b.g))*.24*smoothstep(.35,.65,a.a+a.r*.3)+b.r*.5+smoothstep(.0,.3,c.g)*.012+c.r*.09+c.b*.02;
+rkH=a.r*1.5+(smoothstep(.02,.40,b.g))*.24*smoothstep(.35,.65,a.a+a.r*.3)+b.r*.5+c.r*.09+c.b*.02;
 vec3 k=mix(vec3(.25,.165,.09),vec3(.56,.42,.255),clamp(a.r*1.25+b.r*.5-.42,0.,1.));k=mix(k,vec3(.64,.55,.42),smoothstep(.52,.74,bd)*.4);k=mix(k,vec3(.20,.18,.15),smoothstep(.50,.68,st)*.7);k*=mix(mix(1.,.45,smoothstep(.35,.65,a.a+a.r*.3)),1.,smoothstep(.02,.26,b.g))*mix(.90,1.03,smoothstep(.0,.22,c.g))*(.80+.4*c.b);
 float up=smoothstep(.55,.88,normalize(rN).y+(b.r-.5)*.5);k=mix(k,mix(vec3(.045,.072,.018),vec3(.14,.13,.045),c.r),up*smoothstep(4.,8.,p.y));
 float mo=smoothstep(.5,.72,a.a+(b.r-.5)*.5)*smoothstep(38.,14.,length(p.xz-vec2(${FX}.,${FZ.toFixed(1)})))*smoothstep(1.5,6.,p.y);k=mix(k,vec3(.05,.075,.02)*(.6+c.r),mo*.85);
 rkW=smoothstep(2.6,.7,p.y+(a.r-.5)*3.);k=mix(k,k*.36,rkW);k=mix(k,vec3(.035,.04,.022),smoothstep(1.1,.35,p.y+(b.r-.5)*1.4)*.8);k*=mix(.62,1.22,smoothstep(.30,.62,a.r*.55+b.r*.5));{float fd=length((p.xz-vec2(${FX}.,${(FZ-4).toFixed(1)}))*vec2(1.,1.15));float wt=smoothstep(31.,19.,fd+(a.r-.5)*9.);k=mix(k,k*vec3(.26,.28,.25),wt);rkW=max(rkW,wt*.75);}diffuseColor.rgb*=k;}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.32,rkW);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(rkH),dFdy(rkH))*1.9;float fd=1./(1.+length(vViewPosition)*.012);vec3 gr=sign(dt)*(dh.x*r1+dh.y*r2)*fd;normal=normalize(abs(dt)*normal-gr);}`); };
+{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec2 dh=vec2(dFdx(rkH),dFdy(rkH))*1.25;float fd=1./(1.+length(vViewPosition)*.012);vec3 gr=sign(dt)*(dh.x*r1+dh.y*r2)*fd;normal=normalize(abs(dt)*normal-gr);}`); };
   return m;
 }
 
@@ -54,34 +58,16 @@ export function createCliffs({ S, std, sun, hemi, skyU, touch, bush, leafM, imp,
     const g = wall(Q, topAt, touch ? 26 : 44, 0), pos = g.attributes.position, n = Q.length, R_ = pos.count / n, PARTS = touch ? 6 : 10; for (let s = 0; s < PARTS; s++) { const i0 = floor(s / PARTS * n), i1 = floor((s + 1) / PARTS * n), I = []; const src = g.index.array; for (let r = 0; r < R_ - 1; r++) for (let i = i0; i < i1; i++) { const o = (r * n + i) * 6; for (let q = 0; q < 6; q++) I.push(src[o + q]); } const h = new T.BufferGeometry(); for (const k2 of ['position', 'normal', 'color']) h.setAttribute(k2, g.attributes[k2]); h.setIndex(I); const b = new T.Box3(), v = new T.Vector3(); for (let q = 0; q < I.length; q += 7) b.expandByPoint(v.fromBufferAttribute(pos, I[q])); h.boundingBox = b.expandByScalar(4); h.boundingSphere = b.getBoundingSphere(new T.Sphere()); mesh(h); }
     /* bushes along the edge and on ledges, trees further in */
     const B = [], P = [], rd = (i, s) => H3(i, s, 77), row = floor(R_ - 6), v = new T.Vector3(); for (let i = 0; i < n; i++) { if (Q[i][1] < -1040) continue; const at = r => v.fromBufferAttribute(pos, r * n + i); if (rd(i, 1) < (touch ? .3 : .42)) { at(row - 1 + floor(rd(i, 2) * 3)); B.push([v.x, v.y - .5, v.z, 1.3 + rd(i, 3) * 2.2, rd(i, 4)]); } if (rd(i, 5) < .10) { at(6 + floor(rd(i, 6) * (row - 8))); B.push([v.x, v.y - .3, v.z, .5 + rd(i, 7) * 1, rd(i, 8)]); } if (rd(i, 9) < .16) { at(row + 2 + floor(rd(i, 10) * 4)); P.push([v.x, v.y - .4, v.z, .55 + rd(i, 11) * .6, rd(i, 12), floor(rd(i, 13) * 3)]); } }
-    for (let i = 0; i < (touch ? 26 : 60); i++) { const a = rd(i, 21) * 2 * PI, e = rd(i, 22); B.push([FX + sin(a) * (20 + 9 * e), 41.5 + rd(i, 23) * 2.4, FZ - 3 + cos(a) * (13 + 7 * e), 1.2 + rd(i, 24) * 1.7, rd(i, 25)]); }
+    for (let i = 0; i < (touch ? 30 : 74); i++) { const e = i % 2 ? 1 : -1, q = rd(i, 22), f = rd(i, 21); if (i % 3) B.push([FX + e * (5.4 + 3.2 * q), FALL.top - 1.6 + rd(i, 23) * 1.8, FZ - 22 + 29 * f, .9 + rd(i, 24) * 1.3, rd(i, 25)]); else B.push([FX + e * (6.2 + 1.6 * q), FALL.top - 4.4 + rd(i, 23) * 2, FZ - 18 + 24 * f, .7 + rd(i, 24) * .8, rd(i, 25)]); }
     const sets = new Map(); for (const b of B) { const k2 = floor(b[0] / 260); (sets.get(k2) || sets.set(k2, []).get(k2)).push(b); } for (const q of sets.values()) { const m = inst(bush, leafM, q, (b, o) => { o.position.set(b[0], b[1], b[2]); o.rotation.y = b[4] * 6.3; o.scale.set(b[3], b[3] * .8, b[3]); return new T.Color(.95 + b[4] * .5, 1, .55); }); m.layers.enable(3); G.add(m); }
     [0, 1, 3].forEach((kind, t) => { const q = P.filter(b => b[5] === t); if (!q.length || !imp) return; const m = new T.InstancedMesh(imp.geos[kind], imp.mat, q.length), M = new T.Matrix4(), S3 = new T.Vector3(), Qn = new T.Quaternion(); q.forEach((b, i) => { m.setMatrixAt(i, M.compose(new T.Vector3(b[0], b[1], b[2]), Qn, S3.setScalar(b[3]))); m.setColorAt(i, new T.Color(.8 + b[4] * .3, .95, .75)); }); m.computeBoundingSphere(); m.castShadow = true; m.layers.enable(3); G.add(m); }); }
   for (const s of STACKS) { const n = round(s[2] * 2 * PI / (touch ? 2 : 1.15)), L = []; for (let i = 0; i < n; i++) { const a = -i / n * 2 * PI, r = stackR(s, a); L.push([s[0] + sin(a) * r, s[1] + cos(a) * r]); } mesh(wall(L, () => s[3], s[3] < 6 ? 9 : round(s[3] / (touch ? 1.8 : 1.05)), s[2])); }
   /* loose masses: the overhangs, the arch */
   const lump = (x, y, z, a, b, c, seed, cut) => { const g = new T.SphereGeometry(1, touch ? 60 : 110, touch ? 34 : 62), p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { let X = p.getX(i), Y = p.getY(i), Z = p.getZ(i); const q = 1 / (abs(X) ** 3.2 + abs(Y) ** 3.2 + abs(Z) ** 3.2) ** (1 / 3.2); X *= q * a; Y *= q * b; Z *= q * c; const l = hypot(X / a, Y / b, Z / c) || 1, wx = X + x, wy = Y + y, wz = Z + z, w = W3(wx / 6, wy / 4.4, wz / 6), d = (F3(wx / 13, wy / 10, wz / 13 + seed, 3) - .5) * 7 - smooth(.52, .12, w) * 2.3 + (F3(wx / 3, wy / 3, wz / 3, 2) - .5) * 1.3 - (Y < 0 && cut ? smooth(.6, .1, W3(wx / 2.6, wy / 9, wz / 2.6)) * -2.4 : 0), h = hypot(X, Y, Z); p.setXYZ(i, X + X / h * d, Y + Y / h * d, Z + Z / h * d); const s = clamp(.98 - smooth(.52, .12, w) * .5, .35, 1.1); col.push(s, s, s); } g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); g.translate(x, y, z); return mesh(g); };
-  lump(FX, 34.5, FZ - 7, 31, 7.5, 20, 3, 1); lump(FX - 26, 24, FZ - 6, 9, 13, 11, 8, 0); lump(FX + 27, 25, FZ - 7, 9, 13, 11, 9, 0); CAVES.forEach(([x, r], i) => lump(x, 23 + i * 3, CZ[i] - 6, r + 9, 11, 14, 20 + i, 1));
+  /* the spout: a tongue of rock that carries the stream out over the hollow */ lump(FX, FALL.top - 5.4, FZ - 11, 8.5, 5.2, 20, 3, 1); CAVES.forEach(([x, r], i) => lump(x, 23 + i * 3, CZ[i] - 6, r + 9, 11, 14, 20 + i, 1));
   { const s = STACKS[2], z1 = face(s[0]) - 4, P = []; for (let t = 0; t <= 1.001; t += 1 / (touch ? 34 : 64)) P.push([s[0] + 3 * sin(t * 3), 19 + 12 * sin(t * PI) ** .8, lerp(s[1] - 4, z1, t)]); const p = [], c = [], ix = [], M = touch ? 18 : 34; P.forEach((q, i) => { const e = 5.2 + 2.6 * abs(i / (P.length - 1) - .5) * 2; for (let j = 0; j < M; j++) { const a = j / M * 2 * PI, x = q[0] + cos(a) * e * 1.25, y = q[1] + sin(a) * e, z = q[2], w = W3(x / 5, y / 4, z / 5), d = (F3(x / 8, y / 8, z / 8, 3) - .5) * 5 - smooth(.5, .12, w) * 1.9; p.push(x + cos(a) * d, y + sin(a) * d, z); const k = clamp(1 - smooth(.5, .12, w) * .5, .4, 1); c.push(k, k, k); } if (i) for (let j = 0; j < M; j++) { const a = (i - 1) * M + j, b = (i - 1) * M + (j + 1) % M; ix.push(a, a + M, b, b, a + M, b + M); } }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); const nr = g.attributes.normal, mid = floor(P.length / 2) * M + floor(M / 4); if (nr.getY(mid) < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } g.computeVertexNormals(); } mesh(g); }
 
-  /* the waterfall: sheets that start at the lip and lean out as they fall */
-  const fu = { nz: { value: NOISE() }, tm: { value: 0 }, sunC: { value: new T.Color() }, sk: { value: new T.Color() }, sun: skyU.sun, fogC: { value: new T.Color() }, fogD: { value: 0 } }, fall = (x, z, w, d, y0, k, seed, op) => { const NX = touch ? 26 : 56, NY = touch ? 26 : 46, p = [], uv = [], ix = []; for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const s = i / NX * 2 - 1, t = j / NY, a = s * 1.02, r = 1 + .13 * t + .05 * sin(s * 9 + seed), o = 1.2 * sqrt(t) * k; p.push(x + sin(a) * w * r, lerp(y0 + .8 * cos(s * 5), SEA - .6, t), z + cos(a) * (d * r + o)); uv.push(s * w * 1.1 + seed * 7, t); if (i && j) { const q = j * (NX + 1) + i; ix.push(q - NX - 2, q - 1, q - NX - 1, q - NX - 1, q - 1, q); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...fu, op: { value: op }, hw: { value: w * 1.1 }, sd: { value: seed * 7 } }, vertexShader: 'varying vec2 v;varying vec3 w,n;void main(){v=uv;n=normal;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 v;varying vec3 w,n;uniform sampler2D nz;uniform float tm,op,hw,sd,fogD;uniform vec3 sunC,sk,sun,fogC;
-/* falling water: heavy cords that keep their place, clots that race down inside them and fray into mist */
-void main(){float t=v.y,x=v.x-sd,q=sqrt(t+.012)*2.75;
-float a=texture2D(nz,vec2(v.x/19.,q*.15-tm*.09)).r,b=texture2D(nz,vec2(v.x/4.6+a*.10,q*.34-tm*.30)).r,c=texture2D(nz,vec2(v.x/1.25+b*.10,q*.62-tm*.62)).r,f=texture2D(nz,vec2(v.x/.42+b*.12,q*.80-tm*.95)).r,d=texture2D(nz,vec2(v.x/7.5,q*.62-tm*.52)).r;
-float cd=texture2D(nz,vec2(v.x/13.+.31,t*.05)).r,e=(a-.5)*3.*t+(d-.5)*2.4;
-/* the main leap, a second one beside it, thin veils between */
-float m1=smoothstep(8.6+t*1.6,5.6,abs(x+3.+e)),m2=smoothstep(4.4+t*1.5,2.2,abs(x-12.5+e*.8)),m3=smoothstep(2.6+t,.9,abs(x+17.5+e*.6)),veil=smoothstep(.50,.66,cd*.6+b*.5)*smoothstep(1.,.86,abs(x)/hw)*.55;
-float mm=max(max(m1,m2),m3),bt=b*.42+c*.38+f*.30;
-float al=max(mm*mix(1.,smoothstep(.20,.50,bt+.16*(1.-t)),.25+.60*t),veil*smoothstep(.40,.66,bt));al*=smoothstep(0.,.012,t);al=min(1.,al*(1.+.25*d));
-vec3 V=normalize(cameraPosition-w);float D=length(cameraPosition-w),ln=max(dot(-V,sun),0.),back=pow(ln,5.);vec3 N=normalize(n)*sign(dot(n,V));float nd=clamp(dot(normalize(N+vec3((c-.5)*1.6,0.,(b-.5)*1.2)),sun)*.5+.5,0.,1.);
-float body=clamp(.20+1.15*(bt-.36)*2.6+.45*(d-.5),.06,1.05);
-vec3 k=(sunC*.318*(nd*1.05+.18+back*2.2)+sk*.85)*vec3(.93,.95,.93)*body;k=mix(k,k*vec3(.50,.72,.64),(1.-mm)*.6);k+=sunC*.10*back*(1.-body*.5);
-k=mix(k,fogC,1.-exp(-fogD*fogD*D*D));gl_FragColor=vec4(k,clamp(al*op,0.,1.)*smoothstep(1.2,5.,D));
-#include <tonemapping_fragment>
-#include <colorspace_fragment>
-}` }); const o = new T.Mesh(g, m); o.renderOrder = 3; o.layers.enable(3); G.add(o); };
-  fall(FX, FZ - 6, 24, 15.5, 38, 1, 1, .95); if (!touch) fall(FX + 1.4, FZ - 6, 23, 17, 37.6, 1.6, 2, .55);
+  const W = C.water = createFall({ S, sun, hemi, skyU, touch, at: FALL });
 
   /* a lighthouse on a skerry, red cottages up on the edge */
   { const b = (g, c, x, y, z, ry = 0) => { const o = new T.Mesh(g, std({ color: c, roughness: .8 })); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; o.layers.enable(3); G.add(o); return o; }, [x, z, , h] = STACKS[8], y = h + .4; b(new T.CylinderGeometry(1.6, 2.1, 4.4, 24), 0xf1efe8, x, y + 2, z); b(new T.CylinderGeometry(1.35, 1.6, 3.2, 24), 0xb3322a, x, y + 5.8, z); b(new T.CylinderGeometry(1.2, 1.35, 2.2, 24), 0xf1efe8, x, y + 8.5, z); b(new T.CylinderGeometry(1.7, 1.5, .25, 24), 0x24282b, x, y + 9.7, z); C.lamp = b(new T.CylinderGeometry(.8, .8, 1.4, 16), 0xfff2c4, x, y + 10.5, z); C.lamp.material.emissive.set(0xffd98a); b(new T.ConeGeometry(1.25, 1.1, 24), 0xb3322a, x, y + 11.7, z);
@@ -93,6 +79,6 @@ k=mix(k,fogC,1.-exp(-fogD*fogD*D*D));gl_FragColor=vec4(k,clamp(al*op,0.,1.)*smoo
 #include <colorspace_fragment>
 }` })); C.hills.frustumCulled = false; C.hills.renderOrder = -5; G.add(C.hills); }
   S.add(G);
-  C.step = (t, cam) => { fu.tm.value = t % 3600; fu.sunC.value.copy(sun.color).multiplyScalar(sun.intensity); fu.sk.value.copy(hemi.color).multiplyScalar(hemi.intensity * .318); fu.fogC.value.copy(S.fog.color); fu.fogD.value = S.fog.density; C.hills.position.set(cam.position.x, 0, cam.position.z); C.lamp.material.emissiveIntensity = .4 + (skyU.night.value * 3 + .6) * (max(0, sin(t * 1.6)) ** 12) * 3; };
+  C.step = (t, cam) => { W.step(t, cam); C.hills.position.set(cam.position.x, 0, cam.position.z); C.lamp.material.emissiveIntensity = .4 + (skyU.night.value * 3 + .6) * (max(0, sin(t * 1.6)) ** 12) * 3; };
   C.stacks = STACKS; return C;
 }

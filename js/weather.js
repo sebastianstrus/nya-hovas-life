@@ -54,7 +54,7 @@ export function createWeather({ R, S, sun, hemi, sky, skyU, sunDir, cam, touch, 
   const pick = still && !window.__sky ? { t: 'day', w: 'clear' } : { t: 'natural', w: 'natural', ...load() }; if (!['natural', 'day', 'sunset', 'night'].includes(pick.t)) pick.t = 'natural'; if (pick.w !== 'natural' && !PRESET[pick.w]) pick.w = 'natural';
   let report = null, isN = false, tellT = 0, wasCo = false, envT = 0, sig = [], wind = 0, snap = true; const ZERO = { cov: .35, rain: 0, flakes: 0, fog: 0, thunder: 0, snow: 0, wet: 0, wind: 3, gold: 0 }, st = { ...ZERO, el: 38 }, moon = sunDir.clone(), dir = sunDir.clone();
   WX.dry = season().dull * .75;
-  let over = false; const west = new T.Vector3(-.93, .135, .30).normalize(), eff = () => company() && over ? { t: 'sunset', w: 'natural' } : company() ? { t: 'natural', w: 'natural' } : over && pick.t === 'natural' ? { ...pick, t: 'sunset' } : pick;
+  let over = false; const west = new T.Vector3(-.93, .135, .30).normalize(), eff = () => company() ? { t: 'natural', w: 'natural' } : over && pick.t === 'natural' ? { ...pick, t: 'sunset' } : pick;
   const goal = () => { const e = eff(), s = sunAt(), o = { ...ZERO, ...(e.w === 'natural' ? report || {} : PRESET[e.w]) }; o.el = e.t === 'day' ? 38 : e.t === 'night' ? -25 : e.t === 'sunset' ? 8 : s.el; o.gold = e.t === 'sunset' ? 1 : 0; o.dir = e.t === 'sunset' ? west : e.t === 'natural' && s.el > -5 ? s : null; return o; };
 
   /* ---- light ---- */
