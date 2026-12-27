@@ -28,11 +28,13 @@ const UP_FS = `varying vec2 v;uniform sampler2D t;uniform vec2 px;uniform float 
 vec3 S(float x,float y){return texture2D(t,v+px*vec2(x,y)).rgb;}
 void main(){gl_FragColor=vec4((S(0.,0.)*4.+(S(-1.,0.)+S(1.,0.)+S(0.,-1.)+S(0.,1.))*2.+S(-1.,-1.)+S(1.,-1.)+S(-1.,1.)+S(1.,1.))/16.*k,1.);}`;
 
-const OUT_FS = `varying vec2 v;uniform sampler2D t,ao,bl;uniform vec2 px;uniform float useAO,bloom,ex,night;
+const OUT_FS = `varying vec2 v;uniform sampler2D t,ao,bl;uniform vec2 px;uniform float useAO,bloom,ex,night,mb,wet,tm,asp;
+float dh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 aces(vec3 c){c*=ex/.6;const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
 c=A*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.432951)+.238081);return clamp(B*c,0.,1.);}
 vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
-void main(){vec3 c=max(texture2D(t,v).rgb,0.);
+void main(){vec2 v=v;if(wet>.003){float k=0.;vec2 o=vec2(0.);for(int i=0;i<3;i++){float s=5.+float(i)*6.;vec2 g=v*vec2(asp,1.)*s;g.y+=tm*(.12+.25*float(i==0))*wet;vec2 c=floor(g),f=fract(g)-.5;float h=dh(c+float(i)*17.);vec2 q=f-(vec2(h,fract(h*7.7))-.5)*.6;q.y*=.8;float r=(.12+.26*fract(h*3.3))*step(1.-wet*.8,fract(h*11.1)),d=length(q);float m=smoothstep(r,r*.2,d)*step(.001,r);o+=q*m/s*1.6;k+=m;}float sh=wet*wet;o+=vec2(sin(v.y*31.+tm*9.),cos(v.x*27.-tm*7.))*.006*sh;v=clamp(v-o,0.,1.);}
+vec3 c=max(texture2D(t,v).rgb,0.);if(mb>.004){vec2 d=(v-vec2(.5,.56))*mb*.085;float e=smoothstep(.10,.62,length((v-vec2(.5,.56))*vec2(1.,.9)));vec3 s=c;float j=dh(gl_FragCoord.xy)*.9;for(int i=1;i<8;i++)s+=max(texture2D(t,v-d*e*(float(i)-j)/7.).rgb,0.);c=s/8.;}
 vec3 n=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb;
 vec3 sh=c+(c-n*.25)*.35;c=mix(c,clamp(sh,c*.7,c*1.35),step(max(c.r,max(c.g,c.b)),3.));
 if(useAO>.5){float a=texture2D(ao,v).r;float l=dot(c,vec3(.3,.6,.1));c*=mix(a,1.,clamp(l*.35,0.,.6));}
@@ -51,7 +53,7 @@ export function createFX(R, { ao = true, samples = 4 } = {}) {
   const blM = pass(BLUR_FS, { t: U(null), dp: U(null), d: U(new T.Vector2()), near: U(.4), far: U(2600) });
   const dnM = pass(DOWN_FS, { t: U(null), px: U(new T.Vector2()), th: U(0) });
   const upM = pass(UP_FS, { t: U(null), px: U(new T.Vector2()), k: U(1) }, { blending: T.AdditiveBlending, transparent: true });
-  const outM = pass(OUT_FS, { t: U(null), ao: U(null), bl: U(null), px: U(new T.Vector2()), useAO: U(0), bloom: U(.05), ex: U(1), night: U(0) });
+  const outM = pass(OUT_FS, { t: U(null), ao: U(null), bl: U(null), px: U(new T.Vector2()), useAO: U(0), bloom: U(.05), ex: U(1), night: U(0), mb: U(0), wet: U(0), tm: U(0), asp: U(1) });
   const draw = (m, target) => { quad.material = m; R.setRenderTarget(target); R.render(scene2, cam2); };
 
   function dispose() { main?.depthTexture?.dispose(); main?.dispose(); aoA?.dispose(); aoB?.dispose(); mips.forEach(m => m.dispose()); mips = []; main = null; }
@@ -66,7 +68,7 @@ export function createFX(R, { ao = true, samples = 4 } = {}) {
     }
     for (let i = 0, a = w >> 1, b = h >> 1; i < 5 && a > 8 && b > 8; i++, a >>= 1, b >>= 1) mips.push(new T.WebGLRenderTarget(a, b, HF));
   }
-  function render(S, cam, night) {
+  function render(S, cam, night, mb = 0, wet = 0, tm = 0) {
     const s = R.getDrawingBufferSize(new T.Vector2()); resize(s.x, s.y);
     const shadows = R.shadowMap.autoUpdate, clear = R.autoClear;
     R.setRenderTarget(main); R.render(S, cam);
@@ -83,7 +85,7 @@ export function createFX(R, { ao = true, samples = 4 } = {}) {
     R.autoClear = false;
     for (let i = mips.length - 1; i > 0; i--) { const u = upM.uniforms; u.t.value = mips[i].texture; u.px.value.set(1 / mips[i].width, 1 / mips[i].height); draw(upM, mips[i - 1]); }
     R.autoClear = clear;
-    const o = outM.uniforms; o.t.value = main.texture; o.ao.value = aoA?.texture; o.bl.value = mips[0].texture; o.px.value.set(1 / W, 1 / H); o.useAO.value = ao ? 1 : 0; o.bloom.value = .055 + .045 * night; o.ex.value = R.toneMappingExposure; o.night.value = night;
+    const o = outM.uniforms; o.t.value = main.texture; o.ao.value = aoA?.texture; o.bl.value = mips[0].texture; o.px.value.set(1 / W, 1 / H); o.useAO.value = ao ? 1 : 0; o.bloom.value = .055 + .045 * night; o.ex.value = R.toneMappingExposure; o.night.value = night; o.mb.value = mb; o.wet.value = wet; o.tm.value = tm; o.asp.value = W / H;
     draw(outM, null);
     R.shadowMap.autoUpdate = shadows;
   }

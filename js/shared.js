@@ -5,7 +5,7 @@
 const { abs, min, max, hypot, floor, round, sin, cos, atan2 } = Math;
 const LAMP = 20000, r1 = v => round(v * 10) / 10, r2 = v => round(v * 100) / 100, wrap = a => atan2(sin(a), cos(a));
 const nums = (s, most) => typeof s === 'string' ? s.slice(0, 900).split(';').slice(0, most).map(q => q.split(',').map(Number)).filter(a => a.length && a.every(Number.isFinite)) : [];
-const okPos = (x, z) => abs(x) < 1000 && abs(z) < 1000, near0 = (q, x, z) => Number.isFinite(x) && Number.isFinite(z) && hypot(x - q.home[0], z - q.home[1]) < 150;
+const okPos = (x, z) => abs(x) < 4000 && abs(z) < 2000, near0 = (q, x, z) => Number.isFinite(x) && Number.isFinite(z) && hypot(x - q.home[0], z - q.home[1]) < 150;
 
 export function createShared({ BR, TF, lamps, knock, stand, c, LOT, lotSet }) {
   let P = null, W = null, born = floor(Date.now() / 1000), wall = 0, clock = 0; const now = () => clock;

@@ -89,6 +89,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |
 | `js/walk.js`, `js/folk.js`, `js/party.js` | Walking, cats, people and playing together |
+| `js/jet.js`, `js/ocean.js`, `js/cliffs.js` | Jet ski, the open sea with waves and wake, cliffs and the waterfall |
 | `js/shared.js` | Keeps traffic, broken things and passers-by the same for everyone |
 | `js/records.js` | The table of records and its window |
 | `js/online.js` | Rooms, invitation links and the connection to the relay |
