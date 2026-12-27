@@ -20,7 +20,7 @@ function makePath(def, env, idx) {
   const at = (d, o) => { d = clamp(d, 0, len - .01); const i = seek(d), f = (d - s[i]) / (s[i + 1] - s[i] || 1); o.x = x[i] + (x[i + 1] - x[i]) * f; o.z = z[i] + (z[i + 1] - z[i]) * f; o.v = vmax[i]; return o; };
   // roundabouts on the way: give-way point, and where the car leaves the ring (for the indicator)
   const rings = def.e.map(([m, c]) => { const [cx, cz, r] = env.rings[c], o = {}; let s0 = m * 1; const near = d => { at(d, o); return hypot(o.x - cx, o.z - cz) < r + 2.2; }; while (s0 > 5 && near(s0)) s0--; let s1 = s0 + 3; while (s1 < len && near(s1)) s1++; return { c, cx, cz, r, s0, s1 }; });
-  return { x, z, s, len, at, deck, rings, n: def.n, idx };
+  return { x, z, s, len, at, deck, rings, n: def.n, idx, halts: def.halts, turn: def.turn };
 }
 
 export function createTraffic(env) {
@@ -33,7 +33,7 @@ export function createTraffic(env) {
   /* the route called `bus` only places the stop and the benches; its random numbers are still drawn, so that nothing else moves */
   env.routes.forEach((r, i) => { if (r.n === 'bus') { for (let k = 0; k < 10; k++) rnd(); return; } const line = SIGNS.findIndex(q => q[0] === r.n), rnd_ = rnd; for (let k = 0; k < r.c; k++) {
     const rnd = line < 0 ? rnd_ : () => .5, q = rnd(), kind = line >= 0 ? 'bus' : q < .4 ? 'est' : q < .62 ? 'hat' : q < .87 ? 'suv' : 'van', L = paths[i].len;
-    cars.push({ i: cars.length, path: paths[i], kind, k: KIND[kind], s: (k + .15 + rnd() * .6) / r.c * L, f: .88 + rnd() * .2, cv: 0, x: 0, y: 0, z: 0, a: 0, vx: 0, vz: 0, w: 0, ox: 0, oz: 0, hit: 0, wait: 0, honk: 0, gap: 99, line, blk: null, brake: 0, roll: rnd() * 6, haz: 0, stop: 0, wob: 0, col: kind === 'van' ? [0xf0f0ee, 0xf0f0ee, 0x2c4a6e][floor(rnd() * 3)] : colours[floor(rnd() * colours.length)] });
+    cars.push({ i: cars.length, path: paths[i], kind, k: KIND[kind], s: ((k + .15 + rnd() * .6) / r.c + (r.from || 0)) % 1 * L, f: .88 + rnd() * .2, cv: 0, x: 0, y: 0, z: 0, a: 0, vx: 0, vz: 0, w: 0, ox: 0, oz: 0, hit: 0, wait: 0, honk: 0, gap: 99, line, blk: null, brake: 0, roll: rnd() * 6, haz: 0, stop: 0, wob: 0, col: kind === 'van' ? [0xf0f0ee, 0xf0f0ee, 0x2c4a6e][floor(rnd() * 3)] : colours[floor(rnd() * colours.length)] });
   } });
   const slots = {}, mesh = {}, byKind = k => cars.filter(c => c.kind === k);
   for (const k in KIND) { const L = byKind(k); if (!L.length) continue; mesh[k] = inst(geo[k], k === 'bus' ? mats.bus : env.fleet[k].mat, L, () => k === 'bus' ? 0xffffff : null); L.forEach((c, i) => { slots[c.i] = i; if (k !== 'bus') mesh[k].setColorAt(i, new T.Color(c.col)); }); mesh[k].frustumCulled = false; if (k === 'bus') mesh[k].geometry.setAttribute('ln', new T.InstancedBufferAttribute(new Float32Array(L.map(c => c.line)), 1)); }
@@ -80,10 +80,10 @@ export function createTraffic(env) {
     const p = t.path; p.at(t.s, o1); let want = o1.v * t.f;
     if (ready && (frame + t.i) % 3 === 0) look(t);
     if (t.gap < 99) want = min(want, t.gap < 1.6 ? 0 : sqrt(max(0, t.gap - 1.4) * 5.2));
-    if (t.kind === 'bus') { if (t.stop > 0) { t.stop -= dt; want = 0; } else for (const q of env.busStops(p)) { const d = q - t.s; if (d > .4 && d < 30 && t.last !== q) { want = min(want, sqrt(d * 2.6)); if (d < 1.2) { t.stop = 7; t.last = q; } } } }
+    if (t.kind === 'bus') { if (t.stop > 0) { t.stop -= dt; want = 0; } else for (const q of p.halts || env.busStops(p)) { const d = q - t.s; if (d > .4 && d < 30 && t.last !== q) { want = min(want, sqrt(d * 2.6)); if (d < 1.2) { t.stop = 7; t.last = q; } } } }
     const far = hypot(t.ox, t.oz); if (far > .6) want = min(want, 4.5);
     const acc = clamp((want - t.cv) * 2.4, -8.5, t.kind === 'bus' ? 1.3 : 2.6); t.cv = max(0, t.cv + acc * dt); if (want < .1 && t.cv < .25) t.cv = 0;
-    t.brake = acc < -.7 || t.cv < .3 && want < .3 ? 1 : 0; t.wait = t.cv < .4 && !t.stop ? t.wait + dt : 0;
+    if (p.turn && mesh.bus) { const q = t.s < p.turn - 1 ? 0 : 1; if (q !== t.line) { t.line = q; const a = mesh.bus.geometry.attributes.ln; a.setX(slots[t.i], q); a.needsUpdate = true; } } t.brake = acc < -.7 || t.cv < .3 && want < .3 ? 1 : 0; t.wait = t.cv < .4 && !t.stop ? t.wait + dt : 0;
     if (t.pl && t.wait > 2.4) { t.honk -= dt; if (t.honk <= 0) { t.honk = 3 + rnd() * 4; onHonk(t); } }
     t.s += t.cv * dt; if (t.err) { const q = clamp(t.err * 1.5, -max(.6 * t.cv, .8), 6) * dt; t.s = clamp(t.s + q, 0, p.len - 8); t.err -= q; if (abs(t.err) < .05) t.err = 0; } const step = t.cv * dt; if (far > 0) { const k = max(0, 1 - max(step * .16, step / max(far, 1) * .55)); t.ox *= k; t.oz *= k; if (far < .03) t.ox = t.oz = 0; }
     t.haz = far > .6 ? 1 : max(0, t.haz - dt); if (far < 2 && !t.path.deck) t.off = false; if (t.path.deck && far < 1.5) t.off = false;
