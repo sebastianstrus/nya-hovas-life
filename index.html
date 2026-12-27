@@ -27,7 +27,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #race{margin-top:6px;font-size:18px;font-variant-numeric:tabular-nums}
 #menu{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:44px 44px;gap:8px;pointer-events:auto}
 #menu button{width:44px;height:44px;border-radius:12px;background:var(--pane);display:grid;place-items:center}
-#brec{grid-column:2;order:2}@media(max-height:480px){#menu{grid-template-columns:repeat(3,44px)}#brec{grid-column:auto;order:0}#menu #foot{grid-column:1/4!important;justify-self:end}}
+#bmp,#brec{order:2}#map{pointer-events:auto;cursor:pointer}@media(max-height:480px){#menu{grid-template-columns:repeat(3,44px)}#bmp,#brec{order:0}#menu #foot{grid-column:1/4!important;justify-self:end}}
 #menu svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #spd{position:absolute;right:22px;bottom:22px;text-align:right;line-height:.8}
 #spd b{font:italic 800 76px/.8 "Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums}
@@ -75,6 +75,7 @@ body:has(#start:not([hidden])) #names{display:none}
 <button id="bnight"><svg viewBox="0 0 24 24"><path d="M7 19h10a4 4 0 0 0 .6-7.950A6 6 0 0 0 6.200 12.200 3.500 3.500 0 0 0 7 19zM12 2v1.500M4.500 4.500l1 1M2 11h1.500"/></svg></button>
 <button id="bsnd"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg></button>
 <button id="brst"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6M7 2v4h4"/></svg></button>
+<button id="bmp"><svg viewBox="0 0 24 24"><path d="M9 4L3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500zM9 4v13.500M15 6.500V20"/></svg></button>
 <button id="brec"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 14v5M8 20h8"/></svg></button>
 </div>
 <div id="toast"></div>

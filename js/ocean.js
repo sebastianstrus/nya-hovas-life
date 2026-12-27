@@ -5,14 +5,14 @@
 import * as T from 'three';
 const { sin, cos, abs, min, max, hypot, floor, sqrt, exp, PI, log2, atan2 } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 export const SEA = .16, SM = { x: -3700, z: -1900, w: 2200, h: 2800, nx: 440, nz: 560 };
-const NW = 40, LEN = [173, 37.7, 7.9], N = 256, VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const CH = 1.28, NW = 40, LEN = [173, 37.7, 7.9], N = 256, VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
 /* which waves: whole numbers of crests per tile, chosen by how much energy the wind gives them */
 function spectrum(ci, seed) {
   let s = seed; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; for (let i = 0; i < 9; i++) rnd();
-  const L = LEN[ci], k0 = 2 * PI / L, lo = [1, 2, 2][ci], hi = [9, 13, 26][ci], peak = 2 * PI / 46, wind = -.35, C = [];
+  const L = LEN[ci], k0 = 2 * PI / L, lo = [1, 2, 2][ci], hi = [9, 13, 26][ci], peak = 2 * PI / 34, wind = -.35, C = [];
   for (let i = -hi; i <= hi; i++) for (let j = -hi; j <= hi; j++) { const m = hypot(i, j); if (m < lo || m > hi) continue; const k = m * k0, a = atan2(j, i) - wind, d = max(0, cos(a * .5)) ** (ci ? 3 : 7), e = exp(-1.1 * (peak / k) ** 2) / k ** (ci ? 3.2 : 3.6) * (d + .02); C.push([i * k0, j * k0, k, sqrt(e), rnd() ** (1 / max(e * 1e3, 1e-9))]); }
-  C.sort((a, b) => b[3] * (.35 + b[4]) - a[3] * (.35 + a[4])); const W = C.slice(0, NW), rms = sqrt(W.reduce((q, w) => q + w[3] ** 2 / 2, 0)), want = [.56, .165, .030][ci];
+  C.sort((a, b) => b[3] * (.35 + b[4]) - a[3] * (.35 + a[4])); const W = C.slice(0, NW), rms = sqrt(W.reduce((q, w) => q + w[3] ** 2 / 2, 0)), want = [.68, .30, .078][ci];
   return W.map(w => ({ kx: w[0], kz: w[1], k: w[2], a: w[3] * want / rms, w: sqrt(9.81 * w[2] * (1 + (w[2] / 370) ** 2)), p: rnd() * 2 * PI, f: 0 }));
 }
 
@@ -48,7 +48,7 @@ f+=smoothstep(.10,.34,abs(h-a.r)*9.)*.05;vec2 m=smoothstep(vec2(0.),vec2(.06),v)
   o.calm = (x, z) => { const u = clamp((x - SM.x) / SM.w * SM.nx - .5, 0, SM.nx - 1.001), v = clamp((z - SM.z) / SM.h * SM.nz - .5, 0, SM.nz - 1.001), i = floor(u), j = floor(v), a = u - i, b = v - j, g = (p, q) => md[(q * SM.nx + p) * 4] / 255; return lerp(lerp(g(i, j), g(i + 1, j), a), lerp(g(i, j + 1), g(i + 1, j + 1), a), b); };
 
   /* height of the water, for whatever floats */
-  const sum = (x, z, am, out) => { let dx = 0, dy = 0, dz = 0; for (let c = 0; c < 2; c++) { const g = am[c]; for (const w of W[c]) { const f = w.kx * x + w.kz * z + w.f, s = sin(f) * w.a * g; dx -= w.kx / w.k * s; dz -= w.kz / w.k * s; dy += cos(f) * w.a * g; } } out[0] = dx; out[1] = dy; out[2] = dz; }, Q = [0, 0, 0], am = [1, 1];
+  const sum = (x, z, am, out) => { let dx = 0, dy = 0, dz = 0; for (let c = 0; c < 2; c++) { const g = am[c]; for (const w of W[c]) { const f = w.kx * x + w.kz * z + w.f, s = sin(f) * w.a * g; dx -= w.kx / w.k * s; dz -= w.kz / w.k * s; dy += cos(f) * w.a * g; } } out[0] = dx * CH; out[1] = dy; out[2] = dz * CH; }, Q = [0, 0, 0], am = [1, 1];
   const amps = (x, z) => { const a = o.calm(x, z) * o.rough; am[0] = a; am[1] = min(1.3, .16 + a * .95); };
   o.height = (x, z) => { amps(x, z); let u = x, v = z; for (let i = 0; i < 3; i++) { sum(u, v, am, Q); u = x - Q[0]; v = z - Q[2]; } return SEA + Q[1]; };
 
@@ -66,24 +66,24 @@ f+=smoothstep(.10,.34,abs(h-a.r)*9.)*.05;vec2 m=smoothstep(vec2(0.),vec2(.06),v)
   const mat = new T.ShaderMaterial({ uniforms: u, transparent: true, side: T.DoubleSide, vertexShader: `uniform sampler2D a0,a1,a2,pool,sm;uniform vec2 ce,pc;uniform float rg;varying vec2 g;varying vec3 w;varying float hh;
 void main(){vec2 x=ce+position.xz;float s=position.y;g=x;vec2 m=(x-vec2(${SM.x}.,${SM.z}.))/vec2(${SM.w}.,${SM.h}.);float a=texture2D(sm,m).r*rg;
 vec3 d=textureLod(a0,x/${LEN[0]}.,max(0.,log2(s*${N}./${LEN[0]}.)+.4)).xyz*a+textureLod(a1,x/${LEN[1]},max(0.,log2(s*${N}./${LEN[1]})+.4)).xyz*min(1.3,.16+a*.95)+textureLod(a2,x/${LEN[2]},max(0.,log2(s*${N}./${LEN[2]})+.4)).xyz*min(1.2,.35+a*.7);
-vec2 q=(x+d.xz-pc)/${PS}.+.5;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)d.y+=clamp(textureLod(pool,q,0.).r*.45,-.3,.22)*smoothstep(2.5,.8,s);hh=d.y;w=vec3(x.x+d.x,${SEA}+d.y,x.y+d.z);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+d.xz*=${CH};vec2 q=(x+d.xz-pc)/${PS}.+.5;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)d.y+=clamp(textureLod(pool,q,0.).r*.45,-.3,.22)*smoothstep(2.5,.8,s);hh=d.y;w=vec3(x.x+d.x,${SEA}+d.y,x.y+d.z);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
     fragmentShader: `uniform sampler2D b0,b1,b2,a0,a1,pool,sm,nz,mir;uniform vec2 pc;uniform mat4 mv;uniform float rg,tm2,fogD,big;uniform vec3 sunC,sk,fogC;uniform vec4 fl[4];varying vec2 g;varying vec3 w;varying float hh;
 ${skyGL}
 void main(){vec2 m=(g-vec2(${SM.x}.,${SM.z}.))/vec2(${SM.w}.,${SM.h}.);vec4 M=texture2D(sm,m);float a=M.r*rg,A1=min(1.3,.16+a*.95),A2=min(1.2,.35+a*.7),dep=M.g*5.,rk=M.b*30.;
 vec3 V=cameraPosition-w;float D=length(V);V/=D;
 vec4 s0=texture2D(b0,g/${LEN[0]}.),s1=texture2D(b1,g/${LEN[1]}),s2=texture2D(b2,g/${LEN[2]});vec2 r1=mat2(.8,.6,-.6,.8)*g;vec4 s3=texture2D(b2,r1/2.9+.3);
-vec2 sl=s0.xy*a+s1.xy*A1+s2.xy*A2*1.15;vec2 s3r=vec2(.8*s3.x+.6*s3.y,-.6*s3.x+.8*s3.y);sl+=s3r*A2*.62*exp(-D*.012);
+vec2 sl=s0.xy*a+s1.xy*A1+s2.xy*A2*1.15;vec2 s3r=vec2(.8*s3.x+.6*s3.y,-.6*s3.x+.8*s3.y);sl+=s3r*A2*1.05*exp(-D*.010);
 vec2 q=(w.xz-pc)/${PS}.+.5;float pf=0.,ph=0.;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.){float e=1./${PN}.;vec4 p=texture2D(pool,q);ph=p.r;pf=p.b;sl+=vec2(texture2D(pool,q+vec2(e,0.)).r-texture2D(pool,q-vec2(e,0.)).r,texture2D(pool,q+vec2(0.,e)).r-texture2D(pool,q-vec2(0.,e)).r)*${(PN / PS / 2).toFixed(3)}*1.1;}
-float jx=1.+(s0.z*a+s1.z*A1)*1.25,jz=1.+(s0.w*a+s1.w*A1)*1.25,jy=(texture2D(a0,g/${LEN[0]}.).w*a+texture2D(a1,g/${LEN[1]}).w*A1)*1.25,J=jx*jz-jy*jy;
-vec3 n=normalize(vec3(-sl.x,1.,-sl.y));float nv=dot(n,V);if(nv<.03){n=normalize(n+V*(.03-nv));nv=.03;}
+float jx=1.+(s0.z*a+s1.z*A1)*1.28,jz=1.+(s0.w*a+s1.w*A1)*1.28,jy=(texture2D(a0,g/${LEN[0]}.).w*a+texture2D(a1,g/${LEN[1]}).w*A1)*1.25,J=jx*jz-jy*jy;
+vec3 n=normalize(vec3(-sl.x,1.,-sl.y));float nv=dot(n,V),gz=smoothstep(-.02,.07,nv);if(nv<.03){n=normalize(n+V*(.03-nv));nv=.03;}
 vec3 L=sun;float up=smoothstep(-.03,.05,L.y);float F=.02+.98*pow(1.-nv,5.);F*=mix(1.,.72,smoothstep(20.,400.,D));
-vec3 rf=reflect(-V,n);rf.y=abs(rf.y)*.96+.03;rf=normalize(rf);vec3 sky=skyC(rf,big>.5?1.:0.);
+vec3 rf=reflect(-V,n);rf.y=abs(rf.y)*.96+.03+.20*smoothstep(15.,300.,D)*min(a+.2,1.);rf=normalize(rf);vec3 sky=skyC(rf,big>.5?1.:0.);
 vec4 mp=mv*vec4(w.x,${SEA},w.z,1.);vec2 mu=mp.xy/mp.w*.5+.5+n.xz*vec2(-.055,.10);vec4 mr=texture2D(mir,clamp(mu,.002,.998));sky=mix(sky,mr.rgb,clamp(mr.a,0.,1.));
 float shade=M.a,occ=mix(.28,1.,shade);sky*=mix(.45,1.,shade);
-float rough=mix(.0016,.012,smoothstep(10.,700.,D));vec3 H=normalize(V+L);float nh=max(dot(n,H),0.),gg=nh*nh*(rough-1.)+1.;float sp=rough/(3.14159*gg*gg);vec3 spec=sunC*min(sp,260.)*F*.25/max(nv,.12)*max(dot(n,L),0.)*up*(1.-clamp(mr.a,0.,1.)*.9)*shade;spec=min(spec,vec3(28.));
-float lv=max(dot(-V,normalize(vec3(L.x,L.y*.4,L.z))),0.),cr=clamp(hh*.85+.32,0.,1.6);
-vec3 deep=vec3(.0035,.026,.036),tq=vec3(.012,.215,.17);vec3 body=deep*(sk*2.1+sunC*.42*up);
-body+=tq*(sunC*up*occ*(cr*cr*pow(lv,3.)*.46*pow(clamp(.62-.5*dot(n,L),0.,1.),1.6)+.030*cr*nv)+sk*(.10*cr+.035)*(1.-F));
+vec3 H=normalize(V+L);float nh=max(dot(n,H),0.),ra=mix(.0022,.010,smoothstep(10.,500.,D)),rb=mix(.026,.055,smoothstep(8.,350.,D))*min(.35+a,1.),g1=nh*nh*(ra-1.)+1.,g2=nh*nh*(rb-1.)+1.;float bk=texture2D(nz,g/1.35+tm2*vec2(.05,-.04)).b,b2_=texture2D(nz,g*vec2(.21,.33)-tm2*vec2(.021,.013)).r;float sp=.45*min(ra/(3.14159*g1*g1),240.)+.95*rb/(3.14159*g2*g2)*smoothstep(.30,.66,bk*.45+b2_*.6)*1.7;float Fs=.02+.98*pow(1.-max(dot(V,H),0.),5.);vec3 spec=sunC*sp*Fs*.25/max(nv,.10)*max(dot(n,L),0.)*up*(1.-clamp(mr.a,0.,1.)*.92)*shade*gz;spec=min(spec,vec3(30.));
+float lv=max(dot(-V,normalize(vec3(L.x,L.y*.4,L.z))),0.),cr=clamp(hh*.62+.26,0.,1.7);
+vec3 deep=vec3(.003,.021,.028),tq=vec3(.012,.235,.165);vec3 body=deep*(sk*1.7+sunC*.30*up);
+body+=tq*(sunC*up*occ*(cr*cr*pow(lv,2.2)*.80*pow(clamp(.62-.5*dot(n,L),0.,1.),1.6)+.024*cr*nv)+sk*(.075*cr*cr+.012)*(1.-F));
 float shal=exp(-dep*1.1);body+=tq*(sk*.35+sunC*.10*max(L.y,0.)*3.)*shal*.35;
 float tx=texture2D(nz,g/5.3+tm2*vec2(.013,.009)).g,ty=texture2D(nz,g/1.9-tm2*vec2(.017,.012)).g,lace=1.-min(tx*.75+ty*.45,1.),cl=texture2D(nz,g/23.+tm2*.004).r;
 float foam=smoothstep(.62,.10,J+(cl-.5)*.5)*smoothstep(.30,.75,lace+.18)*.95*smoothstep(.15,.7,a);
