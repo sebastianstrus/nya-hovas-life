@@ -31,6 +31,8 @@ with sync_playwright() as p:
   ok('a hard crash ends on the pad',r[0]==1 and abs(r[2]-713.4)<.2 and not r[3] and r[4],r)
   r=E("if(H.on)H.stop(1);H.homes[0]={x:-1905,y:g.gy(-1905,520),z:520,h:0};Object.assign(me,{x:-1900,z:525});if(!W.on){W.leave([-1900,525,0])}run(5);g.J.start(g.J.START);run(300);g.J.stop(1);run(5);const a=[H.homes[0].x,H.homes[0].z,H.spots().length];H.tidy();H.start(0);H.rp=1;return a")
   ok('stays where it was left, also after a ride on the jet ski',r==[-1905,520,2],r)
+  r=E("H.stop(1);H.homes[1]={x:-1500,y:20,z:200,h:0};if(!W.on){W.leave([21,706,0])}Object.assign(me,{x:21,z:709,y:48.5});run(3);const f=W.find(),a=[f?.k];f&&f.f();run(200);a.push(H.homes[1].y>52,W.find()?.k!=='heli');run(420);a.push(H.homes[1].x,H.homes[1].z,!!H.coming[1],Math.hypot(me.x-21,me.z-713.4)>1);H.tidy();H.start(0);H.rp=1;return a")
+  ok('an empty pad calls its helicopter back',r==['hcall',True,True,21,713.4,False,True],r)
   r=E("H.place(0,240,0,0);K.Space=1;run(700);off();const y=H.y;H.place(640,120,0,Math.PI/2);K.KeyW=1;run(400);off();return [y,H.x]")
   ok('not too high',r[0]<264,r);ok('the map ends',r[1]<665,r)
   r=E("H.next();const a=H.view;H.next();H.next();g.begin('walk');run(3);return [a,H.view,H.on,document.body.classList.contains('heli'),H.homes.map(h=>h.z).join()]")
@@ -38,7 +40,7 @@ with sync_playwright() as p:
   g.click('#bhelp');t=g.inner_text('#help');ok('help lists the keys',all(q in t for q in['Scooter','snowball','Helicopter','Jet ski','Horn']) and g.is_visible('#help h3 small'),t);g.keyboard.press('Escape');ok('help closes',not g.is_visible('#help'));g.keyboard.press('?');ok('the ? key opens it',g.is_visible('#help'));g.keyboard.press('Escape')
   g.keyboard.press('k');t=g.inner_text('#bmap');ok('map: helicopter and posters',('Helicopter' in t) and ('Poster' in t),t);g.keyboard.press('Escape')
   # a car that falls on a roof stays on it
-  r=E("""W.enter?.();const out=[];for(const id in g.big){const b=g.big[id];if(b.d.st=='canopy'||!b.P||Math.abs(b.x)>330||Math.abs(b.z)>330)continue;if(!(g.cell(b.x,b.z)&128))continue;if(out.length>=60)break;if((+id*7)%5)continue;const gd=g.gy(b.x,b.z);g.UP.drop();Object.assign(c,{x:b.x,z:b.z,y:gd+45,h:0,vx:0,vz:0,vy:0,air:.2,gy:gd});run(2);const top=g.UP.at(b.x,b.z);if(top==null||top<gd+2.2){continue}c.y=top+3;c.vy=0;c.vx=c.vz=0;run(70);out.push([id,+(top-gd).toFixed(1),+(c.y-gd).toFixed(1),+(c.y-top).toFixed(1),Math.hypot(c.x-b.x,c.z-b.z)|0])}return out""")
+  r=E("""W.enter?.();const out=[];for(const id in g.big){const b=g.big[id];if(b.d.st=='canopy'||!b.P||Math.abs(b.x)>330||Math.abs(b.z)>330)continue;if(!(g.cell(b.x,b.z)&128))continue;if(out.length>=60)break;if((+id*7)%5)continue;const gd=g.gy(b.x,b.z);Object.assign(c,{x:b.x,z:b.z,y:gd+45,h:0,vx:0,vz:0,vy:0,air:.2,gy:gd});run(2);const top=g.UP.at(b.x,b.z);if(top==null||top<gd+2.2){continue}c.y=top+3;c.vy=0;c.vx=c.vz=0;run(70);out.push([id,+(top-gd).toFixed(1),+(c.y-gd).toFixed(1),+(c.y-top).toFixed(1),Math.hypot(c.x-b.x,c.z-b.z)|0])}return out""")
   f=[q for q in r if q[3]<-2 and q[4]<3];ok(f'cars stay on {len(r)} roofs',len(r)>15 and not f,f[:12])
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)
