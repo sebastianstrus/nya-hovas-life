@@ -158,6 +158,7 @@ export function buildSchools(env, ST) {
 
   buildCivic(env, kit, ST);
   buildPlaces(env, kit, ST);
+  for (const k of ['tar2', 'tarK', 'tarR', 'cob', 'conc', 'vit', 'paveL', 'pave']) if (kit.M[k]) kit.M[k].userData.path = 1; // feet stand on these, see walkH in game.js
   kit.emit();
   return { count: Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length])) };
 }

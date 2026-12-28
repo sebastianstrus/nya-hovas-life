@@ -99,7 +99,7 @@ f*=mix(.95-.55*b*b2,.8*(1.-b)+.25*(1.-b2),smoothstep(.0,.7,k));f*=(1.-k)*(1.-k*.
     if (mine) wash(v > .4 ? min(1, (.12 + p) * (.5 + .5 * deep)) : 0); return dp;
   };
 
-  const X = { surface, ring, drops, depth: 0, n: 0, car: 0, get flying() { return till > clock; }, get foaming() { return fTill > clock; } };
+  const X = { surface, ring, drops, splash, depth: 0, n: 0, car: 0, get flying() { return till > clock; }, get foaming() { return fTill > clock; } };
   X.step = dt => {
     clock += dt; du.now.value = clock; const E = ear(), c = car(); W.wet = 0; if (W.on) X.depth = W.wet = at(W.me, 'me', dt, true); else X.depth = 0; const was = X.car; X.car = c ? drive(c, 'car', dt, true) : 0; if (was && !X.car) wash(0);
     for (const [id, p] of W.P.pals) if (hypot(p.x - E.x, p.z - E.z) < 60) { if (p.m === 'w') at(p, id, dt); else if (p.m === 'd') { const v = p.v || 0; drive({ x: p.x, y: p.y, z: p.z, h: p.h, vx: sin(p.h) * v, vz: cos(p.h) * v }, id + 'd', dt); } } if (W.on) W.P.kids.forEach((k, i) => at(k, 'k' + i, dt));

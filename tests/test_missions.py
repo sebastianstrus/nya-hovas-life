@@ -1,4 +1,4 @@
-"""The four missions from talk to prize, the pizza that goes cold, and the progress page. Exits with 1 if a check fails."""
+"""The five missions from talk to prize, the pizzas that go cold, and the progress page. Exits with 1 if a check fails."""
 import harness,sys,json,os
 from playwright.sync_api import sync_playwright
 bad=[]
@@ -12,13 +12,27 @@ with sync_playwright() as p:
   def shot(n):g.evaluate('()=>__g.render()');g.screenshot(path=os.path.join(harness.OUT,n+'.jpg'),type='jpeg',quality=85,timeout=120000)
   ev("g.SKYW.choose({t:'day',w:'clear'});g.begin('walk');S(5)")
   ok('nothing done at first',ev('return M.percent()')==0 and g.inner_text('#bprog')=='0%',ev('return M.percent()'))
-  # 1 pizza
-  r=ev("return talk('pizza')");ok('Luca hands over a pizza',r==['Luca',2,'pizza'],r)
-  r=ev("S(3);const q=M.cur;return[M.cust.x,M.cust.z,q.t,M.goal.w,document.querySelector('#mis').innerText]");print('    ',r);shot('mis_pizza')
-  r=ev("const u=M.cust;car(u.x+6,u.z);S(3);const a=!W.on,w=document.querySelector('#mis').innerText;W.leave();at(u.x+Math.sin(1)*1.8,u.z+Math.cos(1)*1.8,u.y+1);W.yaw=me.h=1+Math.PI;W.snap();S(12);const f=W.find();return[a,w,f&&f.k,f&&f.name,W.P.t('x')]");ok('the guest can be given it',r[0] and r[2]=='give',r);shot('mis_give')
-  r=ev("W.find().f();S(4);return[M.cur,document.querySelector('#mfin').innerText,localStorage.nhMis,M.percent()]");ok('pizza done',r[0] is None and 'pizza' in r[2] and r[3]==8,r);print('    ',r[1].replace('\n',' / '))
-  r=ev("talk('pizza');M.cur.t=.05;S(6);return[M.cur,document.querySelector('#toast').textContent]");ok('a cold pizza ends it',r[0] is None and 'cold' in r[1],r)
-  r=ev("const o=[];for(let a=0;a<5;a++){M.start('pizza',a);S(2);o.push([M.cust.x|0,M.cust.z|0,g.cell(M.cust.x,M.cust.z)&128,Math.round(M.cur.t),+(M.cust.y-g.gy(M.cust.x,M.cust.z)).toFixed(2)]);M.stop()}return o");ok('all addresses are free ground',all(q[2]==0 and abs(q[4])<.5 for q in r),r);print('    ',r)
+  # 1 ten pizzas
+  r=ev("return talk('pizza')");ok('Luca hands over the pizzas',r==['Luca',2,'pizza'],r)
+  r=ev("const t0=M.cur.t;S(60);return[t0,M.cur.t,M.goal.w,document.querySelector('#mis').innerText]");ok('the clock waits for the car',r[0]==r[1] and 'car' in r[2],r);shot('mis_pizza')
+  r=ev("const u=M.cust;car(u.x+30,u.z);S(3);const a=M.cur.t<M.cur.T;W.leave();at(u.x+Math.sin(1)*1.8,u.z+Math.cos(1)*1.8,u.y+1);W.yaw=me.h=1+Math.PI;W.snap();S(12);const f=W.find();return[a,f&&f.k,f&&f.name]");ok('a guest can be given one on foot',r[0] and r[1]=='give',r);shot('mis_give')
+  r=ev("W.find().f();S(4);return[M.cur.i,M.cur.hot,document.querySelector('#mis').innerText]");ok('then comes the next address',r[0]==1 and r[1]==1 and '2 of 10' in r[2],r)
+  r=ev("""const o=[];while(M.cur&&M.cur.id==='pizza'&&o.length<12){const u=M.cust,cl=g.cell(u.x,u.z)&(16|128),i=M.cur.i,T0=Math.round(M.cur.T);let q=null;for(let a=0;a<24&&!q;a++)for(const d of[6,8,10]){const x=u.x+Math.sin(a/3.8)*d,z=u.z+Math.cos(a/3.8)*d;if(g.cell(x,z)&16){q=[x,z];break}}q=q||[u.x+5,u.z];car(...q);let n=0;while(M.cur&&M.cur.i===i&&n++<240)S(1);o.push([i,T0,n,Math.round(Math.hypot(g.c.x-u.x,g.c.z-u.z)),cl,+(u.y-g.gy(u.x,u.z)).toFixed(2)])}return[o,M.cur,document.querySelector('#mfin').innerText,localStorage.nhMis,M.percent()]""");print('    ',r[0]);print('    ',r[2].replace('\n',' / '));ok('the other nine come to the car',len(r[0])==9 and all(q[2]<200 and q[4]==0 for q in r[0]) and r[1] is None and 'pizza' in r[3],r);shot('mis_car');ok('percent counts it',r[4]==6,r[4])
+  r=ev("W.leave();S(3);M.start('pizza');M.cur.go=1;const o=[];for(let i=0;i<3;i++){M.cur.t=.05;S(3);o.push(M.cur&&M.cur.i,document.querySelector('#toast').textContent)}for(let i=0;i<7;i++)M.hand();S(2);return[o,M.cur,document.querySelector('#mfin').innerText]");ok('three may go cold',r[0][0]==1 and 'cold' in r[0][1] and r[1] is None and '7 of 10' in r[2],r)
+  r=ev("M.start('pizza');M.cur.go=1;for(let i=0;i<4;i++){M.cur.t=.05;S(3)}return[M.cur,document.querySelector('#toast').textContent]");ok('four are too many',r[0] is None and 'Four' in r[1],r)
+  # fish
+  r=ev("return talk('fish')");ok('Ingvar needs fish',r==['Ingvar',2,'fish'],r);shot('mis_ingvar')
+  r=ev("g.J.build();const P=M.SPOT;at(-1943.6,384,2);S(3);const y0=me.y;g.K.KeyW=1;let k=0;while(Math.hypot(me.x-P.x,me.z-P.z)>1&&k++<400){W.yaw=me.h=Math.atan2(P.x-me.x,P.z-me.z);S(1)}g.K.KeyW=0;S(8);const f=W.find();return[y0,me.y,k,f&&f.k,M.goal.w]");ok('one can walk out to the spot',r[2]<400 and r[3]=='cast' and .5<r[1]<1.2,r)
+  r=ev("W.find().f();S(40);const a=M.cur.f;W.find().f();S(3);return[a,M.cur.f,M.cur.n,document.querySelector('#toast').textContent]");ok('pulling too early loses it',r[0]=='wait' and r[1]=='' and 'early' in r[3],r)
+  r=ev("W.find().f();let n=0;while(M.cur.f!=='bite'&&n++<400)S(1);const a=M.goal.w;S(70);return[a,M.cur.f,M.cur.n]");ok('a slow hand loses the fish',r[0].startswith('Now') and r[1]=='wait' and r[2]==0,r)
+  shot('mis_wait')
+  for i in range(9):
+    r=ev("if(!M.cur.f)W.find().f();let n=0;while(M.cur.f!=='bite'&&n++<400)S(1);W.find().f();S(14);return[M.cur.n,M.cur.s,M.cur.k]")
+    if i==2:shot('mis_haul')
+    r=ev("S(25);return[M.cur.n,M.cur.s]")
+    if r[1]==2:break
+  ok('five fish are caught',r==[5,2],r);r=ev("S(4);W.yaw=me.h+2.6;W.snap();S(3);return[M.crate.visible,M.goal.w]");ok('the crate is carried',r[0] and 'Hovås Fisk' in r[1],r);shot('mis_crate')
+  r=ev("const o=M.G.fish.o;at(o.x+Math.sin(o.h0)*1.9,o.z+Math.cos(o.h0)*1.9);W.yaw=me.h=o.h0+Math.PI;W.snap();S(6);const f=W.find();const k=f&&f.k;f.f();S(10);return[k,M.cur,localStorage.nhMis]");ok('Ingvar gets his fish',r[0]=='giveF' and r[1] is None and 'fish' in r[2],r);shot('mis_fishend')
   # 4 preschool
   r=ev("return talk('school')");ok('Karin asks for the children',r==['Karin',2,'school'],r)
   r=ev("const o=[];for(const k of M.kids){car(k.home[0]+5,k.home[1]+3);S(5);window.__k=k;for(let i=0;i<260&&k.st<2;i++)S(1);o.push([k.n,k.st,M.cur.n,g.cell(...k.home)&128])}return o");ok('all three hop in',[q[1] for q in r]==[2,2,2],r)
@@ -50,8 +64,8 @@ with sync_playwright() as p:
   ev("M.open()");g.screenshot(path=os.path.join(harness.OUT,'mis_page.jpg'),type='jpeg',quality=88);r=ev("const t=document.querySelector('#prog').innerText;return[M.isOpen,t.slice(0,300),document.querySelectorAll('#prog li.ok').length]");ok('the page lists it',r[0] and r[2]>=5,r)
   g.keyboard.press('KeyG');ok('G closes it',not ev('return M.isOpen'));g.keyboard.press('KeyG');ok('and opens it',ev('return M.isOpen'));ev("M.close()")
   g.click('#lang button[data-l=sv]',force=True) if False else ev("document.querySelector('#lang [data-l=sv]').click()");ev("M.open()");t=g.inner_text('#prog');ok('in Swedish',all(w in t for w in['Uppdrag','Klart','Guldstjärnor']) and 'Mission' not in t,t[:200]);ev("M.close();document.querySelector('#lang [data-l=en]').click()")
-  r=ev("W.P.openEd();const o=[...document.querySelectorAll('#ed nav button')];o[3].click();const L=[...document.querySelectorAll('#edr button')].filter(b=>/hef|Dog ears|aptain|Teddy/.test(b.textContent)).map(b=>[b.textContent,b.disabled]);return L");ok('prizes can be worn',len(r)==4 and not any(q[1] for q in r),r)
-  r=ev("const o=[];for(const w of['hef','Teddy']){[...document.querySelectorAll('#edr button')].find(b=>b.textContent.includes(w)).click()}S(5);return me.L.ht+','+me.L.bk");ok('and are put on',r=='7,4',r);shot('mis_ed');g.keyboard.press('Escape')
+  r=ev("W.P.openEd();const o=[...document.querySelectorAll('#ed nav button')];o[3].click();const L=[...document.querySelectorAll('#edr button')].filter(b=>/hef|Dog ears|aptain|Teddy|isherman/.test(b.textContent)).map(b=>[b.textContent,b.disabled]);return L");ok('prizes can be worn',len(r)==5 and not any(q[1] for q in r),r)
+  r=ev("const o=[];for(const w of['isherman','hef','Teddy']){[...document.querySelectorAll('#edr button')].find(b=>b.textContent.includes(w)).click()}S(5);return me.L.ht+','+me.L.bk");ok('and are put on',r=='7,4',r);shot('mis_ed');g.keyboard.press('Escape')
   g.reload();g.wait_for_function('window.__g',timeout=170000);r=g.evaluate("()=>[__g.MI.percent(),__g.W.me.L.ht]");ok('kept after a reload',r[0]>=34 and r[1]==7,r)
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)
