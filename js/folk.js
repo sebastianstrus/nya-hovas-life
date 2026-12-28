@@ -135,5 +135,5 @@ vec3 b=diffuseColor.rgb;float pt=smoothstep(.5,.56,n3(q*15.+vPat.w*31.));b=mix(b
   const flush = () => { for (const k in P) P[k].instanceMatrix.needsUpdate = true; for (const k in C) C[k].instanceMatrix.needsUpdate = true; };
   const show = v => { for (const k in P) P[k].visible = v; for (const k in C) C[k].visible = v; };
   const dark = n => { eye.color.setScalar(n ? 2.2 : .85); };
-  return { chest, person, dress, hidePerson, cat, coat, hideCat, flush, show, dark };
+  return { parts: P, chest, person, dress, hidePerson, cat, coat, hideCat, flush, show, dark };
 }

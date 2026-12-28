@@ -1,0 +1,40 @@
+"""The gym on Hovås Allé: going in and out, every room can be reached, nobody walks through a wall, the camera stays inside,
+the light outside is the same afterwards, and Sebastian stands by the bench press."""
+import harness
+from playwright.sync_api import sync_playwright
+
+JS = r"""async()=>{const g=__g,{toW,toL,DOOR,FY,SEB}=await import('/js/gym.js'),o={};const sim=n=>{for(let i=0;i<n;i++)g.sim(1/30)};
+g.begin('walk');sim(3);const me=g.W.me,sun=()=>{let s;g.S.traverse(q=>{if(q.isDirectionalLight&&!s)s=q});return s};
+me.x=DOOR[0]-1.2;me.z=DOOR[1]+.7;me.y=g.height(me.x,me.z);sim(3);o.button=document.querySelector('#act').textContent;
+const light=()=>[sun().intensity,g.R.toneMappingExposure,g.S.environmentIntensity,g.S.fog.density,g.cam.layers.mask,sun().shadow.camera.right];o.before=light();
+g.key('KeyE');await new Promise(r=>setTimeout(r,900));sim(4);o.on=g.GYM.on;o.y=me.y;o.out=document.querySelector('#act').textContent;const B=g.GYM.built,G=g.GYM;
+/* every free spot that can be walked to from the entrance */
+const free=(x,z)=>{const [a,b]=toW(x,z),q={x:a,y:FY,z:b};G.push(q,.3);return Math.hypot(q.x-a,q.z-b)<.02},st=.2,seen=new Set(),Q=[[13,-6.6]],K=(x,z)=>Math.round(x/st)+','+Math.round(z/st);seen.add(K(...Q[0]));while(Q.length){const [x,z]=Q.pop();for(const [i,j] of [[st,0],[-st,0],[0,st],[0,-st]]){const X=x+i,Z=z+j,k=K(X,Z);if(!seen.has(k)&&free(X,Z)){seen.add(k);Q.push([X,Z])}}}
+const at=(x,z)=>{for(let i=-3;i<4;i++)for(let j=-3;j<4;j++)if(seen.has(K(x+i*st,z+j*st)))return true;return false};
+o.reach=Object.fromEntries(Object.entries({reception:[8.2,-6.6],cafe:[19.5,-2],kids:[10.5,-1.6],hall:[1,-6],corridor:[1.5,-22],bench:[2.6,7.4],machines:[12.4,4],rig:[4,10.5],lane:[14.3,20],treadmills:[18,8.8],racks:[16.6,20.5],toilet:[1,19.2],yellow:[4,31],dumbbells:[-.4,30],far:[19,34]}).map(([k,v])=>[k,at(...v)]));o.cells=seen.size;
+o.leak=[...seen].some(k=>{const [x,z]=k.split(',').map(v=>v*st);return x<-1.75||x>20.7||z>35.75||z<-23.8});
+/* run about for a while in all directions */
+let bad=0,cl=0,mn=9;let r=5;const R=()=>(r=(r*16807)%2147483647)/2147483647;for(const p of [[13.5,-7],[1,-3],[4,7],[16,20],[6,32],[1.5,-20]]){const w=toW(...p);me.x=w[0];me.z=w[1];me.y=FY;me.air=0;for(let i=0;i<14;i++){g.W.yaw=R()*6.28;g.W.pitch=R()*1.2-.2;g.K.KeyW=1;g.K.ShiftLeft=R()>.4;if(R()>.6)g.W.jump();for(let j=0;j<14;j++){g.sim(1/30);const q=toL(me.x,me.z);if(q[0]<-1.95||q[0]>20.85||q[1]<-23.9||q[1]>35.85||me.y<FY-.05||me.y>FY+2.4)bad++;const c=g.cam.position,k=toL(c.x,c.z);if(k[0]<-1.92||k[0]>20.92||k[1]<-23.92||k[1]>35.92||c.y<FY+.05||c.y>FY+(k[1]<-.3?3.12:k[1]<23.7?4.38:5.98))cl++}}}g.K.KeyW=g.K.ShiftLeft=0;o.bad=bad;o.cam=cl;
+/* a box can be jumped onto */ {const w=toW(6.6,13.2);me.x=w[0];me.z=w[1];me.y=FY+1;me.air=.01;me.vy=0;me.v=0;sim(30);o.box=+(me.y-FY).toFixed(2)}
+/* Sebastian */ {const w=toW(SEB.x+.5,SEB.z+1.4);me.x=w[0];me.z=w[1];me.y=FY;me.air=0;sim(20);o.seb=document.querySelector('#act').textContent;const s=G.seb,l=toL(s.x,s.z);o.sebAt=l.map(v=>+v.toFixed(1));g.key('KeyE');sim(2);o.says=document.querySelector('#talk').textContent;g.W.next();g.W.next();g.W.next();sim(2)}
+/* the bag */ {const w=toW(5.1,16.1);me.x=w[0];me.z=w[1];me.y=FY;sim(3);o.bag=document.querySelector('#act').textContent;g.key('KeyE');sim(6);o.swing=Math.hypot(B.bag.rotation.x,B.bag.rotation.z)}
+g.key('KeyC');sim(3);o.eyes=Math.hypot(g.cam.position.x-me.x,g.cam.position.z-me.z);g.key('KeyC');
+g.key('KeyR');sim(4);o.home=toL(me.x,me.z).map(v=>+v.toFixed(1));{const w=toW(13.5,-8.9);me.x=w[0];me.z=w[1];sim(2)}
+g.key('KeyE');await new Promise(r=>setTimeout(r,900));g.sim(.001);o.off=!g.GYM.on;o.outAt=[me.x-DOOR[0],me.z-DOOR[1],me.y].map(v=>+v.toFixed(1));o.after=light();o.vis=B.G.visible;
+/* leaving the game from inside, and F */ g.GYM.enter(true);sim(3);g.begin('free');sim(3);o.quit=[g.GYM.on,g.W.on,g.cam.layers.mask,+(g.c.y).toFixed(0)];g.begin('walk');sim(2);return o}"""
+
+with sync_playwright() as p:
+    b, g = harness.open_game(p) if hasattr(harness, 'open_game') else (None, None)
+    if g is None:
+        b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); x = b.new_context(viewport={'width': 900, 'height': 600}); harness.local_three(x); x.add_init_script('window.__still=1'); g = x.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e))); g.goto('http://127.0.0.1:8123/index.html'); g.wait_for_function('window.__g', timeout=120000)
+    o = g.evaluate(JS); b.close(); print(o)
+    assert 'Go inside' in o['button'] and o['on'] and abs(o['y'] - 12) < .1 and 'Go outside' in o['out']
+    assert all(o['reach'].values()), o['reach']
+    assert not o['leak'] and o['bad'] == 0 and o['cam'] == 0
+    assert .4 < o['box'] < .6
+    assert 'Sebastian' in o['seb'] and o['sebAt'] == [3.1, 6.3] and 'Sebastian' in o['says']
+    assert 'bag' in o['bag'] and o['swing'] > .05 and o['eyes'] < .1
+    assert o['home'] == [12.9, -6.6] and o['off'] and not o['vis'] and max(map(abs, o['outAt'][:2])) < 2 and o['outAt'][2] > 30
+    assert all(abs(u - v) < .02 for u, v in zip(o['before'], o['after'])), (o['before'], o['after'])
+    assert o['quit'][0] is False and o['quit'][1] is False and o['quit'][2] == 1 and o['quit'][3] > 25 and not errs, errs
+print('gym ok')
