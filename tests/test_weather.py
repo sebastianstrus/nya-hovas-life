@@ -5,26 +5,42 @@ from playwright.sync_api import sync_playwright
 bad=[]
 def ok(name,v,info=''):
   print('ok  ' if v else 'FAIL',name,info if not v else '');bad.append(name) if not v else None
-CUR={'temperature_2m':-2.4,'precipitation':.3,'snow_depth':.09,'weather_code':73,'cloud_cover':100,'wind_speed_10m':4.2};asked=[];down=[False]
+CUR={'temperature_2m':-2.4,'precipitation':.3,'snow_depth':.09,'weather_code':73,'cloud_cover':100,'wind_speed_10m':4.2};asked=[];down=[False];SKY=['METAR ESGP AUTO 28013KT 4000 -SN OVC012 M02/M03 Q0993']
 class M(http.server.BaseHTTPRequestHandler):
   def do_GET(s):
+    
+    if 'metar' in s.path or 'locationforecast' in s.path:
+      d={'air_temperature':6.6,'wind_speed':6,'cloud_area_fraction':95.5,'cloud_area_fraction_low':14,'cloud_area_fraction_medium':95.3,'cloud_area_fraction_high':0}
+      out=([{'obsTime':int(time.time())-600,'temp':-2,'wspd':8,'rawOb':SKY[0]}] if SKY[0] else []) if 'metar' in s.path else {'properties':{'timeseries':[{'time':time.strftime('%Y-%m-%dT%H:00:00Z',time.gmtime()),'data':{'instant':{'details':d},'next_1_hours':{'summary':{'symbol_code':'lightrain'},'details':{'precipitation_amount':.1}}}}]}}
+      s.send_response(200);s.send_header('Content-Type','application/json');s.end_headers();s.wfile.write(json.dumps(out).encode());return
     asked.append(s.path);s.send_response(500 if down[0] else 200);s.send_header('Content-Type','application/json');s.end_headers();s.wfile.write(json.dumps({'current':CUR,'hourly':{'precipitation':[0,.1,.2,None]}}).encode())
   def log_message(s,*a):pass
 threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1',8796),M).serve_forever,daemon=True).start()
 S=os.path.join(harness.ROOT,'server');PORT=8795;DB='/tmp/nh-weather';shutil.rmtree(DB,ignore_errors=True);op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 E={k:v for k,v in os.environ.items() if 'proxy' not in k.lower()}
-srv=subprocess.Popen(['npx','wrangler','dev','--port',str(PORT),'--ip','127.0.0.1','--persist-to',DB,'--var','ALLOWED_ORIGINS:http://127.0.0.1:8123','--var','WEATHER_URL:http://127.0.0.1:8796'],cwd=S,stdin=subprocess.DEVNULL,stdout=open('/tmp/ww.log','w'),stderr=subprocess.STDOUT,start_new_session=True,env={**E,'WRANGLER_SEND_METRICS':'false','CI':'1'})
-for i in range(120):
-  try:
-    if op.open(f'http://127.0.0.1:{PORT}/',timeout=2).status==200:break
-  except Exception:time.sleep(.5)
-else:raise SystemExit('the relay did not start')
+def relay():
+  global srv
+  shutil.rmtree(DB,ignore_errors=True)
+  srv=subprocess.Popen(['npx','wrangler','dev','--port',str(PORT),'--ip','127.0.0.1','--persist-to',DB,'--var','ALLOWED_ORIGINS:http://127.0.0.1:8123',*[a for k in('WEATHER_URL','METNO_URL','METAR_URL') for a in('--var',k+':http://127.0.0.1:8796')]],cwd=S,stdin=subprocess.DEVNULL,stdout=open('/tmp/ww.log','w'),stderr=subprocess.STDOUT,start_new_session=True,env={**E,'WRANGLER_SEND_METRICS':'false','CI':'1'})
+  for i in range(120):
+    try:
+      if op.open(f'http://127.0.0.1:{PORT}/',timeout=2).status==200:return
+    except Exception:time.sleep(.5)
+  raise SystemExit('the relay did not start')
+relay()
 def api(origin='http://127.0.0.1:8123'):
   try:
     a=op.open(urllib.request.Request(f'http://127.0.0.1:{PORT}/weather',headers={'Origin':origin}),timeout=15);return a.status,json.loads(a.read())
   except urllib.error.HTTPError as e:return e.code,None
 try:
   a=api();ok('a report',a[0]==200 and a[1]['code']==73 and a[1]['depth']==.09 and a[1]['damp']==1,a);[api() for i in range(5)];ok('the source is asked once',len(asked)==1 and 'latitude=57.6' in asked[0],asked);ok('other pages get nothing',api('https://example.com')[0]==403)
+  # today's case, 28 December 2026: the model says 100 %, the instrument sees a few thin clouds, and outside the sun shines
+  def again(**k):
+    os.killpg(srv.pid,signal.SIGTERM);srv.wait();CUR.update(k);relay();return api()[1]
+  SKY[0]='METAR ESGP 281350Z AUTO 28013KT 9999 SCT090/// 07/02 Q0993';r=again(temperature_2m=6.5,weather_code=61,snow_depth=0);ok('the sky that is seen beats the forecast',r['cloud']<35 and r['code']<4 and r['temp']==6.5,r)
+  down[0]=True;r=again();ok('the second forecast steps in',r['temp']==6.6 and r['cloud']<35,r)
+  SKY[0]=None;r=again();ok('thin clouds alone do not make a dark day',55<r['cloud']<70 and r['code']==61,r)
+  down[0]=False;SKY[0]='METAR ESGP AUTO 28013KT 4000 -SN OVC012 M02/M03 Q0993';r=again(temperature_2m=-2.4,weather_code=73,snow_depth=.09);ok('grey is grey',r['cloud']>95,r)
   with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     def page(url,init=''):

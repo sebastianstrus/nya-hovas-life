@@ -56,7 +56,7 @@ Players in one game share one world: the same cars and buses, the same passers-b
 
 To play in private, press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no chat and no account, and nothing about a room is stored.
 
-Light, season and weather follow Nya Hovås. The server asks [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) every ten minutes, so players' browsers never contact it themselves. Players on their own can also choose time and weather.
+Light, season and weather follow Nya Hovås. The server asks [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), or [MET Norway](https://api.met.no/) (CC BY 4.0) when that one refuses, every ten minutes. How cloudy it is comes from what is seen at the airfield Säve (METAR from [NOAA](https://aviationweather.gov/)), so players' browsers never contact it themselves. Players on their own can also choose time and weather.
 
 The table of **Records** (fastest lap, highest trampoline jump, longest drift) is shared by everybody on the website. For each result the server keeps the number, the day and a code made from a random key in the player's browser; the list shows an animal name that belongs to the code. No typed names are sent for it.
 

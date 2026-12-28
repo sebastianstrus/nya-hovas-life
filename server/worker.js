@@ -12,6 +12,34 @@ const allowed = (origin, env) => String(env.ALLOWED_ORIGINS || '').split(',').ma
 const KINDS = { lap: [27, 900, 'ASC'], jump: [1, 30, 'DESC'], drift: [15, 5000, 'DESC'] }, KEEP = 200;
 const week = () => Math.floor((Date.now() / 864e5 + 3) / 7); // weeks begin on Monday
 
+/* where the weather comes from. A forecast model (Open-Meteo, or MET Norway when that one refuses) gives rain, snow and temperature here;
+   how much cloud there is comes from an instrument that looks at the sky: the half-hourly report of the airfield Säve on the same coast. */
+const num = v => typeof v === 'number' && isFinite(v), ask = async url => { const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'nya-hovas-life/1.0 sebastianstrus.com' } }); if (!r.ok) throw new Error(r.status); return r.json(); };
+/* thin clouds high up let the sun through, so they count for less than low ones */
+const veil = (low, mid, high) => Math.round(100 * (1 - (1 - low / 100) * (1 - mid / 100 * .6) * (1 - high / 100 * .3)));
+async function openMeteo(env) {
+  const j = await ask((env.WEATHER_URL || 'https://api.open-meteo.com') + '/v1/forecast?latitude=57.6&longitude=11.95&current=temperature_2m,precipitation,snow_depth,weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,wind_speed_10m&hourly=precipitation&past_hours=3&forecast_hours=1&wind_speed_unit=ms&timezone=GMT'), c = j.current, wet = (j.hourly?.precipitation || []).filter(num).reduce((a, b) => a + b, 0);
+  if (![c.temperature_2m, c.weather_code, c.cloud_cover, c.wind_speed_10m].every(num)) throw new Error('report'); const L = [c.cloud_cover_low, c.cloud_cover_mid, c.cloud_cover_high];
+  return { temp: c.temperature_2m, code: c.weather_code, cloud: L.every(num) ? veil(...L) : c.cloud_cover, wind: c.wind_speed_10m, depth: num(c.snow_depth) ? c.snow_depth : 0, damp: wet > .2 ? 1 : 0 };
+}
+async function metNo(env) {
+  const j = await ask((env.METNO_URL || 'https://api.met.no') + '/weatherapi/locationforecast/2.0/complete?lat=57.6&lon=11.95'), T = j.properties.timeseries, n = T.filter(e => Date.parse(e.time) <= Date.now() + 18e5).pop() || T[0], d = n.data.instant.details, h = n.data.next_1_hours || {}, s = h.summary?.symbol_code || '', mm = h.details?.precipitation_amount || 0;
+  const size = /heavy/.test(s) ? 2 : /light/.test(s) ? 0 : 1, code = /thunder/.test(s) ? 95 : /snow/.test(s) ? [71, 73, 75][size] : /sleet/.test(s) ? 67 : /rain/.test(s) ? [61, 63, 65][size] : /fog/.test(s) ? 45 : 3;
+  if (![d.air_temperature, d.wind_speed, d.cloud_area_fraction].every(num)) throw new Error('report'); const L = [d.cloud_area_fraction_low, d.cloud_area_fraction_medium, d.cloud_area_fraction_high];
+  return { temp: d.air_temperature, code, cloud: L.every(num) ? veil(...L) : d.cloud_area_fraction, wind: d.wind_speed, depth: 0, damp: mm > .2 ? 1 : 0 };
+}
+/* "SCT090" is three to four eighths of the sky at 9000 feet, "NCD" no cloud found */
+export function readMetar(raw) {
+  const t = String(raw || '').split(/\s(?:TEMPO|BECMG|NOSIG|RMK)\b/)[0], L = [...t.matchAll(/\b(FEW|SCT|BKN|OVC)(\d{3})/g)].map(m => ({ FEW: 20, SCT: 40, BKN: 72, OVC: 99 })[m[1]] * (+m[2] >= 200 ? .3 : +m[2] >= 80 ? .65 : 1)), clear = /\b(NCD|NSC|SKC|CLR|CAVOK)\b/.test(t), vv = /\bVV\d{3}/.test(t);
+  if (!L.length && !clear && !vv) return null; return { cloud: vv ? 100 : L.length ? Math.round(Math.max(...L)) : 6, fog: vv || /\s(?:FZ|MI|BC|PR)?FG\b/.test(t), falls: /\s[-+]?(?:VC)?(?:SH|TS|FZ)?(?:RA|SN|DZ|SG|PL|GR|GS|UP)+\b/.test(t) };
+}
+async function metar(env) { const j = await ask((env.METAR_URL || 'https://aviationweather.gov') + '/api/data/metar?ids=ESGP&format=json&hours=2'), n = j.filter(e => num(e.obsTime)).sort((a, b) => b.obsTime - a.obsTime)[0]; if (!n || Date.now() - n.obsTime * 1e3 > 48e5) return null; const r = readMetar(n.rawOb); return r && { ...r, temp: n.temp, wind: num(n.wspd) ? n.wspd * .514 : 3 }; }
+/* the instrument decides about the cloud; a forecast of drizzle or fog under a sky that is seen to be open is dropped */
+export function blend(m, seen) {
+  if (!m) return seen && num(seen.temp) ? { temp: seen.temp, code: seen.fog ? 45 : 3, cloud: seen.cloud, wind: seen.wind, depth: 0, damp: 0, seen: 1 } : null;
+  if (!seen) return m; const r = { ...m, cloud: seen.cloud, seen: 1 }; if (!seen.falls && !seen.fog && seen.cloud <= 45 && r.code > 3) r.code = 2; return r;
+}
+
 /* the weather in Nya Hovås right now, the same for everybody */
 async function weather(req, env) {
   const origin = req.headers.get('Origin'); if (!allowed(origin, env)) return new Response('Origin not allowed', { status: 403 }); if (req.method !== 'GET') return new Response('GET expected', { status: 405 });
@@ -121,9 +149,7 @@ export class Board extends DurableObject {
   async weather() {
     const now = Date.now(); if (this.wx && now - this.wx.at < 6e5) return this.wx; if (this.asked && now - this.asked < 12e4 && !this.asking) return this.wx && now - this.wx.at < 108e5 ? this.wx : null;
     this.asked = now; this.asking ||= (async () => { try {
-      const r = await fetch((this.env.WEATHER_URL || 'https://api.open-meteo.com') + '/v1/forecast?latitude=57.6&longitude=11.95&current=temperature_2m,precipitation,snow_depth,weather_code,cloud_cover,wind_speed_10m&hourly=precipitation&past_hours=3&forecast_hours=1&wind_speed_unit=ms&timezone=GMT', { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'nya-hovas-life (sebastianstrus.com)' } }); if (!r.ok) throw new Error(r.status);
-      const j = await r.json(), c = j.current, n = v => typeof v === 'number' && isFinite(v), wet = (j.hourly?.precipitation || []).filter(n).reduce((a, b) => a + b, 0); if (![c.temperature_2m, c.weather_code, c.cloud_cover, c.wind_speed_10m].every(n)) throw new Error('report');
-      this.wx = { at: Date.now(), temp: c.temperature_2m, code: c.weather_code, cloud: c.cloud_cover, wind: c.wind_speed_10m, depth: n(c.snow_depth) ? c.snow_depth : 0, damp: wet > .2 ? 1 : 0 };
+      const e = this.env, [m, seen] = await Promise.all([openMeteo(e).catch(() => metNo(e)).catch(() => null), metar(e).catch(() => null)]); const r = blend(m, seen); if (r) this.wx = { at: Date.now(), ...r };
     } catch { } finally { this.asking = null; } })(); await this.asking; return this.wx && Date.now() - this.wx.at < 108e5 ? this.wx : null;
   }
 
