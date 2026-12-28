@@ -29,6 +29,8 @@ with sync_playwright() as p:
   ok('stays above water',1<r[0]<3 and not r[1] and r[2],r)
   r=E("const b=g.big[61];H.place(b.x,b.y||(g.gy(b.x,b.z)+6),b.z-70,0);H.vz=52;K.KeyW=1;let c0=0;for(let i=0;i<260;i++){run(1);if(H.out)c0=1}off();const a=[c0];run(200);return [...a,H.x,H.z,!!H.out,H.on]")
   ok('a hard crash ends on the pad',r[0]==1 and abs(r[2]-713.4)<.2 and not r[3] and r[4],r)
+  r=E("if(H.on)H.stop(1);H.homes[0]={x:-1905,y:g.gy(-1905,520),z:520,h:0};Object.assign(me,{x:-1900,z:525});if(!W.on){W.leave([-1900,525,0])}run(5);g.J.start(g.J.START);run(300);g.J.stop(1);run(5);const a=[H.homes[0].x,H.homes[0].z,H.spots().length];H.tidy();H.start(0);H.rp=1;return a")
+  ok('stays where it was left, also after a ride on the jet ski',r==[-1905,520,2],r)
   r=E("H.place(0,240,0,0);K.Space=1;run(700);off();const y=H.y;H.place(640,120,0,Math.PI/2);K.KeyW=1;run(400);off();return [y,H.x]")
   ok('not too high',r[0]<264,r);ok('the map ends',r[1]<665,r)
   r=E("H.next();const a=H.view;H.next();H.next();g.begin('walk');run(3);return [a,H.view,H.on,document.body.classList.contains('heli'),H.homes.map(h=>h.z).join()]")
