@@ -160,7 +160,7 @@ export function createHeli(env) {
   H.reset = () => { if (H.out) return; toPad(H.k); };
   const flown = k => H.on && H.k === k || [...P.pals.values()].some(p => p.m === 'h' && (p.kv || 0) === k);
   H.cands = cand => { homes.forEach((q, k) => { if (!flown(k) && abs(q.y - me.y) < 3) cand(hypot(q.x - me.x, q.z - me.z), 4.6, .5, 'heli', () => H.start(k)); }); };
-  H.label = () => t_('ride'); H.t = t_; H.where = () => H.x < -1950 ? t_('sea') : null; /* a machine stays where it was left; for the map: each one that stands somewhere else, and one sign for the pad */ H.spots = () => { const L = homes.filter((q, k) => !flown(k)), away = q => !PADS.some(p => hypot(p.x - q.x, p.z - q.z) < 3); return [...L.filter(away), ...L.filter(q => !away(q)).slice(0, 1)]; };
+  H.label = () => t_('ride'); H.t = t_; H.where = () => H.x < -1950 ? t_('sea') : null; /* a machine stays where it was left; for the round map: each one that stands somewhere else, and one sign for the pad. The big map marks the pad by itself */ H.gone = () => homes.filter((q, k) => !flown(k) && !PADS.some(p => hypot(p.x - q.x, p.z - q.z) < 3)); H.spots = () => { const L = homes.filter((q, k) => !flown(k)), away = q => !PADS.some(p => hypot(p.x - q.x, p.z - q.z) < 3); return [...L.filter(away), ...L.filter(q => !away(q)).slice(0, 1)]; };
   const sync = () => { c.x = H.x; c.y = H.y; c.z = H.z; c.h = H.h; c.vx = H.vx; c.vz = H.vz; c.gy = H.y; c.air = 0; c.pit = H.pit; c.rol = H.rol; c.f = 1; c.gas = 0; c.sl = 0; c.rpm = clamp(H.rp * (H.landed ? .4 : .62 + H.up * .25), 0, 1); };
   H.place = (x, y, z, h) => { Object.assign(H, { x, y, z, h }); settle(); H.landed = false; H.rp = 1; ch = h; eye.drop(); seenAt = -9; };
 
