@@ -50,7 +50,7 @@ On a touch screen, use the on-screen buttons. For a full screen on an iPhone, op
 
 ## Multiplayer
 
-Everyone who opens the game meets the others who are playing, up to 12 in one game; when it is full, the next one opens. Players in the public game have made-up names, and their own names never leave their browser. **Play with everyone** in the Friends panel switches it off.
+Everyone who opens the game meets the others who are playing, up to 12 in one game; when it is full, the next one opens. Everybody sees the name the others have chosen; rude words and long numbers are left out. The table of records uses made-up names. **Play with everyone** in the Friends panel switches it off.
 
 Players in one game share one world: the same cars and buses, the same passers-by, and a fence somebody knocks over is down for everyone. Things nobody is near are mended after three minutes. Day and night follow the sun over Nya Hovås; playing alone, you switch them yourself. The cats you look for and the stars you collect are your own.
 
@@ -70,6 +70,8 @@ npx wrangler deploy
 ```
 
 On a Mac you can double-click `server/deploy.command` instead: it does all of this and the next step too.
+
+The relay also counts visits. The page `/stats` at the relay's address shows how many play now, today and this week, at which hours and for how long. It opens with a password that `deploy.command` asks for (by hand: `npx wrangler secret put STATS_KEY`). It holds only sums, no names or addresses.
 
 Put the address that `deploy` prints into `ROOM_SERVER` in `js/online.js`, starting with `wss://` instead of `https://`. While it is empty, the game is single player and hides the invitation button. Pages that may connect are listed in `ALLOWED_ORIGINS` in `server/wrangler.jsonc`.
 

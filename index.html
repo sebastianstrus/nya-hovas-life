@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #rev{height:7px;width:150px;margin:11px 0 0 auto;background:rgba(0,0,0,.4);transform:skewX(-20deg)}#rev i{display:block;height:100%;width:0;background:var(--y)}
 #toast{position:absolute;left:0;right:0;top:27%;text-align:center;font:italic 800 38px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--y);opacity:0;transition:opacity .25s}
 #touch{position:fixed;inset:auto var(--sr) var(--sb) var(--sl);height:210px;pointer-events:none;display:none}
-.t #touch{display:block}.t #spd{bottom:218px;right:18px}.t #spd b{font-size:56px}.t #rev{width:110px}
+@media(max-width:560px){body.t:not(.w) #toast{top:282px;padding:0 22px;font-size:25px;line-height:1.1;text-wrap:balance}}.t #touch{display:block}.heli #hb{display:none}.heli #steer{width:150px;height:150px;border-radius:50%;bottom:30px}.heli #steer::before,.heli #steer::after{top:66px}.heli #steer::before{left:14px}.heli #steer::after{right:14px}.heli #gas{height:92px;bottom:122px;width:88px}.heli #brk{right:14px;width:88px;height:76px}.t #spd{bottom:218px;right:18px}.t #spd b{font-size:56px}.t #rev{width:110px}
 #steer{position:absolute;left:14px;bottom:34px;width:min(47vw,240px);height:104px;border-radius:52px;background:var(--pane);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
 #steer::before,#steer::after{content:"";position:absolute;top:42px;width:15px;height:15px;border:solid rgba(255,255,255,.75);border-width:3px 0 0 3px}
 #steer::before{left:18px;transform:rotate(-45deg)}#steer::after{right:18px;transform:rotate(135deg)}

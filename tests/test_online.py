@@ -7,7 +7,7 @@ def ok(name,v,info=''):
   print('ok  ' if v else 'FAIL',name,info if not v else '');bad.append(name) if not v else None
 S=os.path.join(harness.ROOT,'server');PORT=8791
 def serve():
-  p=subprocess.Popen(['npx','wrangler','dev','--port',str(PORT),'--ip','127.0.0.1','--var','ALLOWED_ORIGINS:http://127.0.0.1:8123'],cwd=S,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,start_new_session=True,env={**os.environ,'WRANGLER_SEND_METRICS':'false','CI':'1'})
+  p=subprocess.Popen(['npx','wrangler','dev','--port',str(PORT),'--ip','127.0.0.1','--var','ALLOWED_ORIGINS:http://127.0.0.1:8123','--var','STATS_KEY:test-password'],cwd=S,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,start_new_session=True,env={**os.environ,'WRANGLER_SEND_METRICS':'false','CI':'1'})
   op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
   for i in range(120):
     try:
@@ -46,14 +46,17 @@ try:
   C.context.close();G.remove(C);time.sleep(.4);run(5);ok('leaving is noticed',[x[0] for x in pals(A)]==['Hugo'],pals(A))
   n=ev(B,'const e=g.BR.items.find(e=>!e.hit&&e.kind=="hedge")||g.BR.items[9];g.BR.hit(e.id,9,2,e.c[0],e.c[2]);return e.id');run(15);ok('what one breaks falls for the other',ev(A,'return g.BR.items[%d].hit'%n)==1)
   run(60);d=sorted(((p[0]-q[0])**2+(p[1]-q[1])**2)**.5 for p,q in zip(ev(A,'return g.traffic.map(t=>[t.x,t.z])'),ev(B,'return g.traffic.map(t=>[t.x,t.z])')));ok('the same traffic',d[30]<5,d[-12:]);ok('exactly one leads',ev(A,'return g.SW.host')!=ev(B,'return g.SW.host'))
-  D=player('Vera',U);ev(D,'g.begin("walk")');G.append(D);run(10);ok('private games stay private',not pals(D) and len(pals(A))==1)
-  F=player('Greta',U);ev(F,'g.begin("walk")');G.append(F);run(25);d,f=pals(D),pals(F);ok('without a link everyone meets',len(d)==1==len(f),(d,f));ok('own names are not shown in public',d and 'Greta' not in d[0][0] and 'Vera' not in f[0][0],(d,f));print('    ',d,f)
-  ev(F,'document.querySelectorAll("#pbtn button")[1].click()');ok('the panel shows my made-up name',d[0][0] in F.inner_text('.pp:not([hidden])'),F.inner_text('.pp:not([hidden])'));F.screenshot(path=harness.OUT+'/online3.jpg',type='jpeg')
+  stop(srv);time.sleep(1);run(5);srv=serve();time.sleep(9);run(30);ok('both come back after the relay restarts',len(pals(A))==1==len(pals(B)),(pals(A),pals(B)))
+  B.reload();B.wait_for_function('window.__g',timeout=170000);ev(B,'g.begin("walk")');time.sleep(.5);run(20);ok('no ghost after a reload',len(pals(A))==1==len(pals(B)),(pals(A),pals(B)))
+  ev(B,'g.H.start(1);g.H.place(-31,60,240,1)');run(30);r=ev(A,'const p=[...P.pals.values()][0];g.H.pals([p]);return [p.m,p.kv,p.y,g.H.crafts.map(o=>o.G.visible),!!g.H.palM(p),g.H.spots().length]');ok('a friend in a helicopter',r[0]=='h' and r[1]==1 and abs(r[2]-60)<3 and r[4] and r[5]==1,r)
+  B.context.close();G.remove(B) # four games at once are too much for a small computer
+  D=player('Vera',U);ev(D,'g.begin("walk")');G.append(D);run(10);ok('private games stay private',not pals(D) and not pals(A))
+  A.context.close();G.remove(A)
+  F=player('Greta',U);ev(F,'g.begin("walk")');G.append(F);run(25);d,f=pals(D),pals(F);ok('without a link everyone meets',len(d)==1==len(f),(d,f));ok('chosen names are shown in public',d and d[0][0]=='Greta' and f[0][0]=='Vera',(d,f));print('    ',d,f)
+  ev(F,'document.querySelectorAll("#pbtn button")[1].click()');ok('the panel shows my name','Greta' in F.inner_text('.pp:not([hidden])'),F.inner_text('.pp:not([hidden])'));F.screenshot(path=harness.OUT+'/online3.jpg',type='jpeg')
   F.click('text=Play with everyone');run(15);ok('switching it off leaves the public game',not pals(D) and not pals(F));F.click('text=Play with everyone');time.sleep(.4);run(20);ok('and on again',len(pals(D))==1==len(pals(F)),(pals(D),pals(F)))
   F.click('.pp:not([hidden]) button:has-text("Invite friends")');time.sleep(.5);run(20);ok('inviting moves to a private game','room=' in F.url and not pals(D) and not pals(F));G.remove(F);F.context.close()
   ev(D,'document.querySelectorAll("#pbtn button")[1].click()');ok('panel offers an invitation','Invite friends' in D.inner_text('.pp:not([hidden])'));G.remove(D);D.context.close()
-  stop(srv);time.sleep(1);run(5);srv=serve();time.sleep(9);run(30);ok('both come back after the relay restarts',len(pals(A))==1==len(pals(B)),(pals(A),pals(B)))
-  B.reload();B.wait_for_function('window.__g',timeout=170000);ev(B,'g.begin("walk")');time.sleep(.5);run(20);ok('no ghost after a reload',len(pals(A))==1==len(pals(B)),(pals(A),pals(B)))
   # misuse
   T=b.new_context().new_page();T.goto('http://127.0.0.1:8123/README.md');T.evaluate(RAW);R='test'+'a'*8
   ok('too big a message ends the connection',T.evaluate("async()=>{const o=await raw('%s',K(1));o.ws.send('x'.repeat(5000));await zz(400);return o.code}"%R)==1009)
@@ -65,6 +68,9 @@ try:
   r=T.evaluate("async()=>{const a=await raw('%s',K(30)),w=await raw('%s',K(31));a.ws.send('%s');await zz(100);const n=await raw('%s',K(30));await zz(300);return [a.code,JSON.parse(a.m[0]).id===JSON.parse(n.m[0]).id,w.m.filter(x=>x.includes('bye')).length]}"%('c'*12,'c'*12,ST,'c'*12));ok('the same tab takes its old place',r==[4002,True,0],r)
   ok('ping answered',T.evaluate("async()=>{const o=await raw('%s',K(40));o.ws.send('ping');await zz(200);return o.m.includes('pong')}"%('d'*12)))
   E=b.new_context().new_page();E.route('**/*',lambda r:r.fulfill(body='x',content_type='text/html'));E.goto('http://other.test/');E.evaluate(RAW);ok('other sites are refused',E.evaluate("async()=>{const o=await raw('%s',K(1));return o.m.length===0&&o.code===1006}"%('e'*12)))
+  # the owner's page with numbers
+  q=b.new_context().new_page();q.goto(f'http://127.0.0.1:{PORT}/stats');q.fill('#p','wrong');q.click('#f button');q.wait_for_timeout(700);ok('a wrong password shows nothing',not q.is_visible('#o') and 'Złe' in q.inner_text('#s'))
+  q.fill('#p','test-password');q.click('#f button');q.wait_for_selector('#n b',timeout=9000);n=[int(v) if v.isdigit() else v for v in q.locator('#n b').all_inner_texts()];print('     stats',n);ok('counts who plays now and today',n[0]>=2 and n[1]>=3 and n[2]>=n[1] and n[4]>=n[1],n);q.screenshot(path=harness.OUT+'/stats.png',full_page=True);ok('no names there',not any(t in q.content() for t in['Greta','Vera','Alva']))
   b.close()
 finally:stop(srv)
 print(len(bad),'failed');sys.exit(1 if bad else 0)

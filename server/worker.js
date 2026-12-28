@@ -1,7 +1,9 @@
 /* Relay for playing together. It passes each player's state on to the others in the same room and stores nothing:
    a room exists only while somebody is connected to it. Runs on Cloudflare Workers with one Durable Object per room.
-   One more object, the Board, keeps the table of records: a result, a day and a code made from a random key in the player's browser. No names. */
+   One more object, the Board, keeps the table of records: a result, a day and a code made from a random key in the player's browser. No names.
+   The Board also counts visits for the owner's page (stats.js): the day, the hour and the length, under a code that is new every day. */
 import { DurableObject } from 'cloudflare:workers';
+import { stats, clock, dayText, hash } from './stats.js';
 
 const MAX_PLAYERS = 12, MAX_BYTES = 1500, PER_SECOND = 30, BURST = 60, SILENT = 100_000;
 const allowed = (origin, env) => String(env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).includes(origin);
@@ -38,6 +40,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === '/scores') return scores(req, env, url);
     if (url.pathname === '/weather') return weather(req, env);
+    if (url.pathname === '/stats') return stats(req, env);
     const room = url.pathname.match(/^\/room\/([a-z0-9]{12}|public-(?:[1-9]|1\d|20))$/);
     if (!room) return new Response(url.pathname === '/' ? 'Nya Hovås Life room server is running' : 'Not found', { status: url.pathname === '/' ? 200 : 404 });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket expected', { status: 426 });
@@ -65,13 +68,18 @@ export class Room extends DurableObject {
     }
     this.ctx.acceptWebSocket(server);
     if (others.length >= MAX_PLAYERS) { server.send('{"t":"full"}'); server.close(4001, 'full'); return new Response(null, { status: 101, webSocket: client }); }
-    server.serializeAttachment({ id, key, at: Date.now(), s: null });
+    const day = clock(), v = (await hash(`visit ${day.day} ${key}`)).slice(0, 16);
+    server.serializeAttachment({ id, key, at: Date.now(), s: null, v, day: day.day, from: Date.now() }); this.note(b => b.come(day.day, day.hour, v, this.ctx.id.toString()));
     server.send(JSON.stringify({ t: 'hi', id, peers: others.filter(a => a.s).map(a => ({ id: a.id, s: JSON.parse(a.s) })) }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  /* counting must never get in the way of playing */
+  note(f) { try { this.ctx.waitUntil(f(this.env.BOARD.get(this.env.BOARD.idFromName('all'))).catch(() => { })); } catch { } }
+  count() { const now = Date.now(); return this.live().filter(w => now - Math.max(w.deserializeAttachment().at, this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() || 0) < SILENT).length; }
+
   /* an emptied attachment marks a socket as gone, so that its close event tells nobody a second time */
-  drop(w, code, why) { w.serializeAttachment(null); try { w.close(code, why); } catch { } }
+  drop(w, code, why) { const a = w.deserializeAttachment(); if (a?.v) this.note(b => b.stay(a.day, a.v, Math.min(43200, Math.round((Date.now() - a.from) / 1000)))); w.serializeAttachment(null); try { w.close(code, why); } catch { } }
 
   tell(m, not) { const j = typeof m === 'string' ? m : JSON.stringify(m); for (const w of this.live()) if (w !== not) try { w.send(j); } catch { } }
 
@@ -94,6 +102,19 @@ export class Board extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.sql = ctx.storage.sql; this.rate = new Map();
     this.sql.exec('CREATE TABLE IF NOT EXISTS s (d TEXT, w INTEGER, id TEXT, v REAL, day INTEGER, PRIMARY KEY (d, w, id)) WITHOUT ROWID');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS v (day INTEGER, id TEXT, h INTEGER, s INTEGER, PRIMARY KEY (day, id)) WITHOUT ROWID'); this.sql.exec('CREATE TABLE IF NOT EXISTS r (id TEXT PRIMARY KEY, at INTEGER) WITHOUT ROWID'); this.wrong = new Map();
+  }
+
+  /* ---- visits ---- */
+  come(day, h, id, room) { this.sql.exec('INSERT OR IGNORE INTO v VALUES (?, ?, ?, 0)', day, id, h); this.sql.exec('INSERT OR REPLACE INTO r VALUES (?, ?)', room, Date.now()); if (Math.random() < .02) { this.sql.exec('DELETE FROM v WHERE day < ?', day - 370); this.sql.exec('DELETE FROM r WHERE at < ?', Date.now() - 2 * 864e5); } }
+  stay(day, id, s) { this.sql.exec('UPDATE v SET s = min(86400, s + ?) WHERE day = ? AND id = ?', s, day, id); }
+  empty(room) { this.sql.exec('DELETE FROM r WHERE id = ? AND at < ?', room, Date.now() - 6e4); }
+  /* ten wrong passwords, then one every five minutes; a right one clears it */
+  guess(ip) { const now = Date.now(), r = this.wrong.get(ip) || { n: 10, at: now }; r.n = Math.min(10, r.n + (now - r.at) / 3e5); r.at = now; if (this.wrong.size > 5000) this.wrong.clear(); this.wrong.set(ip, r); if (r.n < 1) return true; r.n--; return false; }
+  good(ip) { this.wrong.delete(ip); }
+  sums() {
+    const d = clock().day, one = (q, ...a) => this.sql.exec(q, ...a).one().n, byDay = new Map(this.sql.exec('SELECT day, COUNT(*) AS n FROM v WHERE day > ? GROUP BY day', d - 30).toArray().map(r => [r.day, r.n])), hours = Array(24).fill(0); for (const r of this.sql.exec('SELECT h, COUNT(*) AS n FROM v WHERE day > ? GROUP BY h', d - 14)) hours[r.h] = r.n;
+    return { today: byDay.get(d) || 0, week: one('SELECT COUNT(*) AS n FROM v WHERE day > ?', d - 7), avg: one('SELECT COALESCE(AVG(s), 0) AS n FROM v WHERE day > ? AND s > 0', d - 14), most: one('SELECT COALESCE(MAX(c), 0) AS n FROM (SELECT COUNT(*) AS c FROM v GROUP BY day)'), hours, days: Array.from({ length: 30 }, (_, i) => [dayText(d - 29 + i), byDay.get(d - 29 + i) || 0]), rooms: this.sql.exec('SELECT id FROM r ORDER BY at DESC LIMIT 200').toArray().map(r => r.id) };
   }
 
   /* asked for at most every ten minutes (every two after a failure); a report older than three hours is not used */

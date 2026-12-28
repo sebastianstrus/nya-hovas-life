@@ -1,6 +1,6 @@
 /* Playing together outside claude.ai: a WebSocket to the small relay in server/.
-   Everybody who opens the page meets in a public room, where nobody's own name is ever sent or shown.
-   A page address with ?room=... leads to a private room instead: only people with that link meet, with their own names. */
+   Everybody who opens the page meets in a public room and sees the names the others have chosen (rude words and long numbers are left out).
+   A page address with ?room=... leads to a private room instead: only people with that link meet. */
 
 /* Address of the deployed relay, for example 'wss://nya-hovas-life.your-name.workers.dev'. Empty = single player only. */
 export const ROOM_SERVER = 'wss://nya-hovas-life.sebek3257.workers.dev';
@@ -20,7 +20,7 @@ export const inPublic = () => online() && !room && open_;
 export const publicOn = () => open_;
 export function setPublic(v) { open_ = v; try { localStorage.nhPub = v ? '1' : '0'; } catch { } if (!room) rejoin?.(); }
 
-/* the name others see in the public room follows from the connection, so nobody can choose one */
+/* a made-up name that follows from the connection: for the table of records, and for players whose own name was left out */
 const ANIMALS = ['Fox', 'Owl', 'Otter', 'Panda', 'Lynx', 'Robin', 'Moose', 'Hedgehog', 'Seal', 'Badger', 'Hare', 'Beaver', 'Heron', 'Koala', 'Squirrel', 'Puffin'];
 export const nickname = id => { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `${ANIMALS[h % ANIMALS.length]} ${10 + (h >>> 8) % 90}`; };
 
@@ -35,7 +35,7 @@ export async function invite(title) {
 /* Same shape as the claude.ai connection: send(state), onPeers([{id, s}], myId), onState(connected, reason) */
 export function connectOnline(onPeers, onState) {
   let ws = null, me = null, last = null, tries = 0, heard = 0, timer = 0, gone = 0, away = 0, hall = 1; const peers = new Map();
-  const pack = () => JSON.stringify(room ? last : { ...last, n: '' }); // the own name stays here in the public room
+  const pack = () => JSON.stringify(last);
   const tell = () => onPeers([...peers].map(([id, s]) => ({ id, s })), me);
   const retry = () => { clearTimeout(timer); timer = setTimeout(open, Math.min(15000, 600 * 2 ** tries++) * (.7 + Math.random() * .6)); };
   function open() {

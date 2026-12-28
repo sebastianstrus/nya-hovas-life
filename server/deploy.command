@@ -28,6 +28,17 @@ echo "Waiting for $URL (a new address can take a few minutes)"
 for i in $(seq 1 60); do curl -fs -m 10 "$URL/" | grep -q "room server is running" && ok=1 && break; sleep 5; done
 [ -n "$ok" ] || stop "$URL does not answer yet. Wait a few minutes and open this file again."
 
+step "4b Password for the statistics page"
+if ! npx wrangler secret list 2>/dev/null | grep -q STATS_KEY; then
+  while :; do
+    read -r -s -p "Choose a password for your statistics page (at least 8 characters, nothing is shown while you type): " P; echo
+    [ ${#P} -ge 8 ] && break; echo "Too short."
+  done
+  printf '%s' "$P" | npx wrangler secret put STATS_KEY || echo "The password was not saved. Open this file again to try once more."
+  unset P
+fi
+echo "Your statistics: $URL/stats"
+
 step "5/5 Connecting the game"
 cd .. || exit 1
 node -e 'const fs=require("fs"),f="js/online.js",s=fs.readFileSync(f,"utf8"),n=s.replace(/export const ROOM_SERVER = .*;/,()=>"export const ROOM_SERVER = \x27"+process.argv[1].replace("https:","wss:")+"\x27;");if(!n.includes(process.argv[1].slice(6)))process.exit(1);fs.writeFileSync(f,n)' "$URL" || stop "js/online.js could not be changed."
