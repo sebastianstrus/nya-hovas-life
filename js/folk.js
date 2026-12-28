@@ -34,12 +34,13 @@ const MOVES = {
   shove: t => { const p = REST(), k = min(1, t * 8) * min(1, max(0, .6 - t) * 6); p[6] = .34 * k; for (const q of [0, 1]) { p[20 + q * 4] = 1.5 * k; p[21 + q * 4] = .08; p[22 + q * 4] = 1.4 * (1 - k) + .1; } p[12] = .5 * k; p[14] = .5 * k; p[16] = -.35 * k; return p; },
   toss: t => { const p = REST(), u = min(1, t / .5); p[20] = u < .4 ? 2.5 * min(1, u / .22) : 2.5 - 3.6 * (u - .4); p[21] = .3; p[22] = u < .4 ? 1.7 : .2; p[7] = u < .4 ? .45 : -.4; p[24] = .5; return p; },
   oops: t => { const p = REST(), u = min(1, t / .35), up = min(1, max(0, t - 1.25) / .5), k = u * (1 - up); p[1] = -.5 * k; p[6] = .55 * k; p[9] = -.1 * k; for (const q of [0, 1]) { p[12 + q * 4] = (1.42 + .3 * sin(t * 14 + q * 2) * max(0, 1 - t)) * k; p[13 + q * 4] = .2 * k; p[14 + q * 4] = .75 * k; p[15 + q * 4] = -.2 * k; p[20 + q * 4] = -.55 * k; p[21 + q * 4] = .1 + .4 * k; p[22 + q * 4] = .15; } return p; },
+  press: t => { const p = REST(), k = .5 - .5 * Math.cos(t * 2.1); p[6] = -.12; p[9] = .08; for (const q of [0, 1]) { p[12 + q * 4] = 1.5; p[13 + q * 4] = .16; p[14 + q * 4] = 1.52; p[20 + q * 4] = .95 + .35 * k; p[21 + q * 4] = .32 - .15 * k; p[22 + q * 4] = 1.5 - 1.15 * k; } return p; },
   ride: t => { const p = REST(); p[6] = .2; for (const q of [0, 1]) { p[20 + q * 4] = .4; p[21 + q * 4] = .06; p[22 + q * 4] = 1.2; } p[16] = .3; p[18] = .5; p[19] = .2; return p; },
   /* at the controls of the helicopter: right hand on the stick between the knees, left hand low on the lever */
   fly: () => { const p = REST(); p[1] = 0; p[6] = .04; p[9] = .03; for (const q of [0, 1]) { p[12 + q * 4] = 1.36; p[13 + q * 4] = .16; p[14 + q * 4] = 1.02; p[15 + q * 4] = .1; } p[20] = .62; p[21] = -.02; p[22] = 1.02; p[24] = .42; p[25] = .1; p[26] = .75; return p; },
   jet: () => { const p = REST(); p[1] = .16; p[6] = .30; p[9] = -.12; for (const q of [0, 1]) { p[12 + q * 4] = 1.38; p[13 + q * 4] = .40; p[14 + q * 4] = 1.72; p[15 + q * 4] = .12; p[20 + q * 4] = 1.36; p[21 + q * 4] = .20; p[22 + q * 4] = .46; } return p; },
 };
-export const MOVE_TIME = { wave: 3, dance: 1e9, cheer: 3, clap: 3, laugh: 3, sit: 1e9, wheel: 1.05, robot: 1e9, five: 1.1, shove: .6, toss: .5, oops: 1.75, ride: 1e9, jet: 1e9, fly: 1e9 };
+export const MOVE_TIME = { wave: 3, dance: 1e9, cheer: 3, clap: 3, laugh: 3, sit: 1e9, wheel: 1.05, robot: 1e9, five: 1.1, shove: .6, toss: .5, oops: 1.75, ride: 1e9, press: 1e9, jet: 1e9, fly: 1e9 };
 
 export function createFolk({ S, std: std0, touch }, nPeople, nCats) {
   const std = o => dry(std0(o));
