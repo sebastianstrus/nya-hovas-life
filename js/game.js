@@ -41,7 +41,7 @@ setLang(lang);const prog=async(p,t)=>{loadI=t;$('bar').firstElementChild.style.w
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
 R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
 let ratio=min(devicePixelRatio||1,1.75);const FX=createFX(R,{ao:!touch}),litMats=[];let fxOn=true;/* changing the size of the canvas wipes it, so it waits until the next picture is ready to be drawn (see `size`) */
-let fit=null;const draw=()=>{if(fit){const[w,h]=fit,q=R.getSize(new T.Vector2());fit=null;if(R.getPixelRatio()!=ratio||q.x!=w||q.y!=h){R.setPixelRatio(ratio);R.setSize(w,h,false)}}J&&J.draw();if(!fxOn)return R.render(S,cam);try{FX.render(S,cam,GYM&&GYM.on?0:SKYW.amount(),H&&H.on?H.blur:J&&J.on?J.blur:0,J&&J.on?J.wet:0,time%600)}catch(e){console.warn(e);fxOn=false;R.setRenderTarget(null);R.autoClear=R.shadowMap.autoUpdate=true;R.render(S,cam)}};
+let fit=null;const draw=()=>{if(fit){const[w,h]=fit,q=R.getSize(new T.Vector2());fit=null;if(R.getPixelRatio()!=ratio||q.x!=w||q.y!=h){R.setPixelRatio(ratio);R.setSize(w,h,false)}}J&&J.draw();if(GYM)GYM.window();if(!fxOn)return R.render(S,cam);try{FX.render(S,cam,GYM&&GYM.on?0:SKYW.amount(),H&&H.on?H.blur:J&&J.on?J.blur:0,J&&J.on?J.wet:0,time%600)}catch(e){console.warn(e);fxOn=false;R.setRenderTarget(null);R.autoClear=R.shadowMap.autoUpdate=true;R.render(S,cam)}};
 const S=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.4,2600);
 S.fog=new T.FogExp2(0xe8b48c,.0021);
 /* iPhones never let a page hide Safari's bars. Safari does show the page itself behind them when the page is taller than the window
