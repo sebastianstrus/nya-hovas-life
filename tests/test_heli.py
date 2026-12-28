@@ -15,7 +15,7 @@ with sync_playwright() as p:
   ok('offered next to it',r[0]=='heli',r);ok('the pad carries',abs(r[1]-48.5)<.1,r);ok('not walked through',r[2]>1,r)
   r=E("Object.assign(me,{x:9.6,z:711});run(2);W.find().f();const a=[H.on,W.on,H.k];K.Space=1;run(60);const y0=H.y;run(300);off();return [...a,y0,H.y,H.landed]")
   ok('in it',r[0] and not r[1] and r[2]==0,r);ok('the rotor needs time',r[3]<48.8,r);ok('climbs',r[4]>58,r)
-  r=E("run(200);const y=H.y;run(300);const a=[H.y-y,Math.hypot(H.vx,H.vz)];K.KeyW=1;run(420);const v=Math.hypot(H.vx,H.vz),p=H.pit;off();run(480);return [...a,v,p,Math.hypot(H.vx,H.vz)]")
+  r=E("run(200);const y=H.y;run(300);const a=[H.y-y,Math.hypot(H.vx,H.vz)];K.KeyW=1;run(420);const v=Math.hypot(H.vx,H.vz),G=H.crafts[0].G;G.updateMatrixWorld();const nose=G.localToWorld(new g.T.Vector3(0,0,3)).y,tail=G.localToWorld(new g.T.Vector3(0,0,-3)).y,p=(tail-nose)/6;off();run(480);return [...a,v,p,Math.hypot(H.vx,H.vz)]")
   ok('hovers by itself',abs(r[0])<2 and r[1]<1,r);ok('fast, nose down',45<r[2]<60 and r[3]>.1,r);ok('comes to a stop',r[4]<2,r)
   r=E("H.place(0,120,300,Math.PI);K.KeyW=1;run(200);const h=H.h;K.KeyD=1;run(90);const a=[Math.atan2(Math.sin(H.h-h),Math.cos(H.h-h)),H.rol];off();return a")
   ok('turns right and leans',r[0]<-.4 and r[1]>.2,r)
