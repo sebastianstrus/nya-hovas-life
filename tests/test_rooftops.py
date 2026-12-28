@@ -18,5 +18,8 @@ with sync_playwright() as p:
   ok('down from ICA over the low edge',all(q[2] and q[4]>2.6 and (q[0] or q[3]) for q in r),r)
   r=g.evaluate("""()=>{const g=__g,W=g.W,me=W.me,out=[];for(const k of[0,1])for(const x of[42.5,45,47.8,50]){Object.assign(me,{x,z:190,y:38.55,h:3.14,v:0,vy:0,air:0,over:0});W.yaw=3.14;g.K.KeyW=1;for(let i=0;i<700;i++){if(k&&i%20==0)W.jump();g.sim(1/60)}g.K.KeyW=0;out.push([k,x,+me.y.toFixed(1),+me.z.toFixed(1)])}return out}""")
   ok('but not through its tall wooden wall',all(q[2]>38.3 for q in r),r)
+  # the glass rail round the roof playground of Noblaskolan holds, walking, running and jumping
+  r=g.evaluate("""()=>{const g=__g,W=g.W,me=W.me,out=[];g.UP.step(-28,-6,60,9e3);const R=g.height(-20,-24,60);let n=0;const P=[[-20,-24],[-40,-32],[-12,0],[-24,8],[-12,10],[-14,-12],[-30,-26],[-36,-24],[-20,-20]].filter(p=>Math.abs(g.height(p[0],p[1],60)-R)<.7);for(const p of P)for(let a=0;a<16;a++)for(const k of[0,1]){n++;Object.assign(me,{x:p[0],z:p[1],y:R,h:a*.3927,v:0,vy:0,air:0,over:0,kx:0,kz:0});W.yaw=me.h;g.K.KeyW=g.K.ShiftLeft=1;let q=null,y0=R;for(let i=0;i<330;i++){if(k&&i%12==0)W.jump();const ox=me.x,oz=me.z;g.sim(1/60);if(me.air<=0)y0=me.y;if(me.y<y0-2){q=[p,a,k,+ox.toFixed(1),+me.y.toFixed(1),+oz.toFixed(1)];break}}g.K.KeyW=g.K.ShiftLeft=0;if(q)out.push(q)}return[R,P.length,n,out]}""")
+  ok('the glass rail on Noblaskolan holds',r[1]>=7 and not r[3],r);print('     ',r[:3],len(r[3]),r[3][:8])
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)
