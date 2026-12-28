@@ -28,7 +28,7 @@ with sync_playwright() as p:
       for i in range(k):
         q=g.locator('#edr button:not([disabled])')
         if i<q.count():q.nth(i).click(timeout=4000);cnt+=1
-      if t==3:ok(T+'locked items',g.locator('#edr button[disabled]').count()==6,g.locator('#edr button[disabled]').count())
+      if t==3:ok(T+'locked items',g.locator('#edr button[disabled]').count()==10,g.locator('#edr button[disabled]').count())
     ok(T+'choices',cnt>60,cnt);T_('surprise','#ed footer button:first-child');sim(2);T_('ready','#ed .go');sim(3);ok(T+'editor closes',ev('return !P.edit&&$("ed").hidden&&W.on'));ok(T+'rude name dropped',ev('return P.name()').lower().find('fuck')<0,ev('return P.name()'));ok(T+'waves',mv()=='wave',mv())
     T_('me','#pbtn button:nth-child(3)');g.fill('#myname','Alva');T_('ready2','#ed .go');ok(T+'name',ev('return P.name()')=='Alva');ok(T+'saved',ev('return JSON.parse(localStorage.nhMe).n')=='Alva')
     # moves from the panel
