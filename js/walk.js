@@ -35,7 +35,7 @@ const CATS = [
 
 export function createWalk(env) {
   const { S, std, gy, height, cell, rdAt, hash, hk, lamps, traffic, terrace, touch, rnd, c, cam, lang, night, say, audio, muted, placeCar, big, carGroup } = env;
-  const NP = touch ? 13 : 24, NA = touch ? 6 : 9, ME = NP + 1, BER = NP, KID = NP + 2, REM = NP + 5, NR = touch ? 9 : 15, F = createFolk({ S, std, touch }, NP + 11 + NR, CATS.length + NA), t_ = k => TX[lang()][k];
+  const NP = touch ? 13 : 24, NA = touch ? 6 : 9, ME = NP + 1, BER = NP, KID = NP + 2, REM = NP + 5, NR = touch ? 9 : 15, F = createFolk({ S, std, touch }, NP + 12 + NR, CATS.length + NA), t_ = k => TX[lang()][k];
   const W = { on: false, me: { x: 0, y: 0, z: 0, h: 0, v: 0, vy: 0, ph: 0, air: 0, wave: 0, reach: 0, crouch: 0 }, yaw: 0, pitch: .24, car: null, treats: 2, pets: 0, st: CATS.map(() => 0), folk: F, met: 0 }, me = W.me;
   try { const s = JSON.parse(localStorage.nhCats || 'null'); if (s && s.st?.length === 10) { W.st = s.st.map(v => v === 2 ? 1 : v); W.pets = s.pets | 0; W.treats = s.treats | 0; W.met = s.met | 0; } } catch { }
   const save = () => { try { localStorage.nhCats = JSON.stringify({ st: W.st, pets: W.pets, treats: W.treats, met: W.met }); } catch { } };

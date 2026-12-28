@@ -18,6 +18,8 @@ o.leak=[...seen].some(k=>{const [x,z]=k.split(',').map(v=>v*st);return z<-16.4?x
 let bad=0,cl=0,mn=9;let r=5;const R=()=>(r=(r*16807)%2147483647)/2147483647;for(const p of [[9,-9.6],[1,-3],[4,7],[-18,18],[-32,8],[-8,-17.7],[2,-22],[13,4.2]]){const w=toW(...p);me.x=w[0];me.z=w[1];me.y=FY;me.air=0;for(let i=0;i<14;i++){g.W.yaw=R()*6.28;g.W.pitch=R()*1.2-.2;g.K.KeyW=1;g.K.ShiftLeft=R()>.4;if(R()>.6)g.W.jump();for(let j=0;j<14;j++){g.sim(1/30);const q=toL(me.x,me.z);if(q[0]<(q[1]<-16.3?-12.95:q[1]<-.15?-1.95:-36.9)||q[0]>20.85||q[1]<-24.45||q[1]>22.9||me.y<FY-.05||me.y>FY+2.4)bad++;const c=g.cam.position,k=toL(c.x,c.z);if(k[0]<(k[1]<-16.3?-12.92:k[1]<-.15?-1.92:-36.92)||k[0]>20.92||k[1]<-24.45||k[1]>22.92||c.y<FY+.05||c.y>FY+(k[1]<-16.6?2.58:k[1]<-.3?3.12:k[0]<-25?5.98:k[0]<7||k[1]>18.6?4.38:3.48))cl++}}}g.K.KeyW=g.K.ShiftLeft=0;o.bad=bad;o.cam=cl;
 /* a box can be jumped onto */ {const w=toW(-14.2,8.6);me.x=w[0];me.z=w[1];me.y=FY+1;me.air=.01;me.vy=0;me.v=0;sim(30);o.box=+(me.y-FY).toFixed(2)}
 /* Sebastian */ {const w=toW(SEB.x+.5,SEB.z+1.4);me.x=w[0];me.z=w[1];me.y=FY;me.air=0;sim(20);o.seb=document.querySelector('#act').textContent;const s=G.seb,l=toL(s.x,s.z);o.sebAt=l.map(v=>+v.toFixed(1));g.key('KeyE');sim(2);o.says=document.querySelector('#talk').textContent;g.W.next();g.W.next();g.W.next();sim(2)}
+/* the street through the front panes */ {const w=toW(17,7.4),b=light();me.x=w[0];me.z=w[1];me.y=FY;g.W.yaw=me.h=Math.atan2(-.8697,.4936);g.W.pitch=.05;g.W.snap();sim(3);g.render();o.out2=!!G.street&&G.looksOut();const t=G.street,n=new Uint16Array(t.width*t.height*4);g.R.readRenderTargetPixels(t,0,0,t.width,t.height,n);const set=new Set();for(let i=0;i<n.length;i+=4*37)set.add(n[i]>>6);o.street=set.size;o.lightIn=light().every((v,i)=>Math.abs(v-b[i])<.02)}
+/* the reception */ {const h=G.host;const w=toW(8.1,-8.9);me.x=w[0];me.z=w[1];me.y=FY;sim(25);o.desk=document.querySelector('#act').textContent;const all=[];for(let i=0;i<6;i++){g.key('KeyE');sim(2);all.push(document.querySelector('#talk').textContent);let n=0;while(g.W.dlg()&&n++<9)g.W.next();sim(2)}o.chat=new Set(all).size;o.faces=Math.abs(Math.atan2(Math.sin(h.h-Math.atan2(me.x-h.x,me.z-h.z)),Math.cos(h.h-Math.atan2(me.x-h.x,me.z-h.z))))}
 /* the bag */ {const w=toW(-16.25,8);me.x=w[0];me.z=w[1];me.y=FY;sim(3);o.bag=document.querySelector('#act').textContent;g.key('KeyE');sim(6);o.swing=Math.hypot(B.bag.rotation.x,B.bag.rotation.z)}
 g.key('KeyC');sim(3);o.eyes=Math.hypot(g.cam.position.x-me.x,g.cam.position.z-me.z);g.key('KeyC');
 g.key('KeyR');sim(4);o.home=toL(me.x,me.z).map(v=>+v.toFixed(1));{const w=toW(11,-10.4);me.x=w[0];me.z=w[1];sim(2)}
@@ -35,6 +37,8 @@ with sync_playwright() as p:
     assert not o['leak'] and o['bad'] == 0 and o['cam'] == 0
     assert .4 < o['box'] < .6
     assert 'Sebastian' in o['seb'] and o['sebAt'] == [3.1, 6.3] and 'Sebastian' in o['says']
+    assert o['desk'].endswith('Talk Elsa') and o['chat'] == 5 and o['faces'] < .2, (o['desk'], o['chat'], o['faces'])
+    assert o['out2'] and o['street'] > 25 and o['lightIn'], (o['out2'], o['street'], o['lightIn'])
     assert 'bag' in o['bag'] and o['swing'] > .05 and o['eyes'] < .1
     assert o['home'] == [9.1, -10.3] and o['off'] and not o['vis'] and max(map(abs, o['outAt'][:2])) < 2 and o['outAt'][2] > 30
     assert all(abs(u - v) < .02 for u, v in zip(o['before'], o['after'])), (o['before'], o['after'])
