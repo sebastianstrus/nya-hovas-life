@@ -4,7 +4,7 @@
    shines through the crests. */
 import * as T from 'three';
 const { sin, cos, abs, min, max, hypot, floor, sqrt, exp, PI, log2, atan2 } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
-export const SEA = .16, SM = { x: -3700, z: -1900, w: 2200, h: 2800, nx: 440, nz: 560 };
+export const SEA = .16, SM = { x: -3700, z: -1900, w: 2200, h: 3000, nx: 440, nz: 600 };
 const CH = 1.28, NW = 40, LEN = [173, 37.7, 7.9], N = 256, VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 
 /* which waves: whole numbers of crests per tile, chosen by how much energy the wind gives them */
