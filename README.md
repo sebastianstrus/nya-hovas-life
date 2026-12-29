@@ -113,6 +113,7 @@ python3 tests/test_buttons.py      # every button and key on foot, phone and des
 python3 tests/test_two_players.py  # two players in a simulated room
 python3 tests/test_online.py       # real browsers through the real relay (needs Node.js)
 python3 tests/test_shared_world.py # two players see the same world
+python3 tests/test_ears_air.py     # cat ears for all to see, helicopters that cannot fly through each other
 python3 tests/test_cat_hunt.py     # finds all ten cats, then looks for gaps in walls
 python3 tests/test_live_loop.py    # the game starts and keeps running
 ```

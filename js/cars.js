@@ -14,6 +14,9 @@ export function heroCar({ dry, std, plate, paint, tail, led }, data) {
   let zb = 0; { const p = shell.children.find(m => m.material === paint).geometry.attributes.position; for (let i = 0; i < p.count; i++) if (abs(p.getX(i)) < .3 && abs(p.getY(i) - .5) < .1) zb = min(zb, p.getZ(i)); } const pl = new T.Mesh(new T.PlaneGeometry(.5, .11), plate); pl.rotation.y = PI; pl.position.set(0, .5, zb - .012); shell.add(pl); return { shell, wheels, plate: pl, mats: M };
 }
 
+/* the cat ears for whoever has brought all ten cats home: the outside in the colour of the car, the inside pink; n: for that many cars at once */
+export const carEars = n => [[.2, .36, .4, 1.24, -.1, 0xffffff, .35], [.125, .25, .3, 1.2, -.035, 0xe39a90, .7]].map(([r, h, d, y, z, col, rough]) => { const g = join([-1, 1].map(s => [new T.ConeGeometry(r, h, 4).scale(1, 1, d).rotateZ(-s * .22).translate(s * .4, y, z), 0xffffff])), m = new T.MeshStandardMaterial({ color: col, roughness: rough }); return n ? new T.InstancedMesh(g, m, n) : new T.Mesh(g, m); });
+
 /* The same car for the other players: one instanced mesh per part, each car in its own colour. Far away the small parts are left out. */
 export function heroFleet({ shell, wheels, mats }, S, n, { dry, cv, tex, real } = {}) {
   /* headlights of the others: a glare in each lamp, a pool of light on the road, and for the nearest car a real beam (not on phones) */
@@ -34,11 +37,12 @@ export function heroFleet({ shell, wheels, mats }, S, n, { dry, cv, tex, real } 
   const body = main.find(m => m.material === paint); for (let i = 0; i < n; i++) body.setColorAt(i, C); const goldA = new T.InstancedBufferAttribute(new Float32Array(n), 1); body.geometry.setAttribute('au', goldA);
   /* paint turns into polished gold where `au` is 1 */
   paint.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float au;varying float vAu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAu=au;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAu;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.94,vAu);roughnessFactor=mix(roughnessFactor,.2,vAu);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vAu*vec3(.036,.018,.002);'); };
+  const ears = carEars(n); for (const e of ears) { e.count = 0; e.frustumCulled = false; S.add(e); } ears[0].castShadow = true; ears[0].userData.ears = 1; for (let i = 0; i < n; i++) ears[0].setColorAt(i, C);
   const mirror = g => { g = g.clone().scale(-1, 1, 1); const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } return g; };
   for (const m of wheels[0].q.children) for (const side of [1, -1]) rims.push(Object.assign(add(side > 0 ? m.geometry : mirror(m.geometry), m.material, n * 2, m.material === mats.w_tire), { side, big: m.material === mats.w_tire || m.material === mats.w_rim2 }));
   /* list: {m: Matrix4 of the car on the ground, col, roll, steer, far} with the near ones first */
   return function draw(list, night, eye) { if (eye) lights(list, night, eye);
-    const near = list.filter(c => !c.far).length; tail.emissiveIntensity = night ? 2.4 : 1.2;
+    const near = list.filter(c => !c.far).length; tail.emissiveIntensity = night ? 2.4 : 1.2; let en = 0; for (const c of list) if (c.ears) { ears[0].setColorAt(en, C.set(c.col)); for (const e of ears) e.setMatrixAt(en, c.m); en++; } for (const e of ears) { e.count = en; e.instanceMatrix.needsUpdate = true; } ears[0].instanceColor.needsUpdate = true;
     list.forEach((c, i) => {
       Z.multiplyMatrices(c.m, B); for (const m of main) m.setMatrixAt(i, Z); if (i < near) for (const m of fine) m.setMatrixAt(i, Z); body.setColorAt(i, C.set(c.col)); goldA.setX(i, c.gold ? 1 : 0);
       for (const side of [1, -1]) { let k = 0; for (const w of wheels) { if (w.p.position.x * side < 0) continue; W.compose(V.copy(w.p.position).setY(w.y), Q.setFromEuler(E.set(c.roll, w.front ? c.steer : 0, 0)), ONE).premultiply(c.m); for (const r of rims) if (r.side === side) { r.setMatrixAt(i * 2 + k, W); if (r.material === rim) r.setColorAt(i * 2 + k, c.gold ? GC : WH); } k++; } }
