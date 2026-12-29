@@ -10,13 +10,13 @@ const el = (c, t = 'div') => { const e = document.createElement(t); if (c) e.cla
 
 export const WT = {
   en: { n: 'Workout', how: 'Sebastian in the gym on Hovås Allé has a programme with three exercises.', prize: 'Sweatband',
-    say: ['Good that you came! Today we do three things.', 'First the bench press, three sets of ten, and I stand behind you. Then one minute on the treadmill. And last: the big tyre!'],
+    say: ['Hej, I am Sebastian. I made this game, and this is where I train.', 'Good that you came! Today we do three things.', 'First the bench press, three sets of ten, and I stand behind you. Then one minute on the treadmill. And last: the big tyre!'],
     door: 'Go into the gym', seb: 'Talk to Sebastian', bench: 'Lie down on the bench', tread: 'Step onto a treadmill', tyre: 'Go to the tyre on the green lane', busy: ['You are doing great. Follow the yellow ring to the next exercise!'],
     set: (n, kg) => `Set ${n} of 3. ${kg} kg`, press: 'Push when the bar is in the green', rest: 'Rest a little', early: 'All the way down first!', late: 'I have got it. Once more!', go: ['Come on!', 'Good!', 'Nice and steady!', 'You can do it!', 'Strong!'], two: 'Two more!', last: 'The last one!', done: ['Great set! A little more weight now.', 'Super! One set left.', 'Thirty! That was strong!'],
     run: touch => touch ? 'Push the stick forward to run faster, let go to slow down' : 'Hold W to run faster, let go to slow down', runS: 'Stay in the green', slow: 'Faster!', fast: 'A little slower!', left: s => `${s} s left`, runOk: 'One minute! Now the tyre',
     flip: 'Tap fast to lift the tyre!', flips: (a, b) => `${a} of ${b} flips`, all: '30 presses, one minute and six flips' },
   sv: { n: 'Träningspass', how: 'Sebastian på gymmet på Hovås Allé har ett program med tre övningar.', prize: 'Svettband',
-    say: ['Bra att du kom! I dag gör vi tre saker.', 'Först bänkpress, tre set med tio, och jag står bakom dig. Sedan en minut på löpbandet. Och sist: det stora däcket!'],
+    say: ['Hej, jag heter Sebastian. Jag har gjort det här spelet, och det är här jag tränar.', 'Bra att du kom! I dag gör vi tre saker.', 'Först bänkpress, tre set med tio, och jag står bakom dig. Sedan en minut på löpbandet. Och sist: det stora däcket!'],
     door: 'Gå in på gymmet', seb: 'Prata med Sebastian', bench: 'Lägg dig på bänken', tread: 'Ställ dig på ett löpband', tyre: 'Gå till däcket på gröna banan', busy: ['Det går jättebra. Följ den gula ringen till nästa övning!'],
     set: (n, kg) => `Set ${n} av 3. ${kg} kg`, press: 'Tryck när stången är i det gröna', rest: 'Vila lite', early: 'Hela vägen ner först!', late: 'Jag tar den. En gång till!', go: ['Kom igen!', 'Bra!', 'Lugnt och fint!', 'Du klarar det!', 'Starkt!'], two: 'Två till!', last: 'Den sista!', done: ['Bra set! Nu lite tyngre.', 'Super! Ett set kvar.', 'Trettio! Det var starkt!'],
     run: touch => touch ? 'För spaken framåt för att springa fortare, släpp för att sakta ner' : 'Håll W för att springa fortare, släpp för att sakta ner', runS: 'Håll dig i det gröna', slow: 'Fortare!', fast: 'Lite långsammare!', left: s => `${s} s kvar`, runOk: 'En minut! Nu däcket',

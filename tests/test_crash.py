@@ -35,5 +35,8 @@ with sync_playwright() as p:
   ok('Billdalsvägen can be driven both ways',all(r[0]>=r[1]-2 and r[3]<.6 for r in R),R)
   R=g.evaluate('''()=>{const g=__g,c=g.c,o=[];for(const[x,z,h]of[[-172,800,0],[-280,600,-1.57],[-50,780,1.57],[-60,640,1.57],[-20,545,-2]]){put(x,z,h,20);keys({ArrowUp:1});for(let i=0;i<400;i++){g.sim(1/60)}o.push([Math.round(c.x),Math.round(c.z),c.z<=806&&c.x>=-286&&(c.z<=531||c.x<32)])}keys({});return o}''')
   ok('the edge of the map holds',all(r[2] for r in R),R)
+  # the low stone walls: no part of the body goes into them, whichever way one steers
+  R=g.evaluate('''()=>{const g=__g,c=g.c,E=[...new Set([...g.hash.values()].flat())].filter(e=>e.box&&Math.hypot(e.a+50,e.b-368)<12),o=[];const pen=()=>{let m=0;const s=Math.sin(c.h),k=Math.cos(c.h);for(const e of E)for(let t=0;t<=1;t+=.1){const x=e.a+(e.c-e.a)*t-c.x,z=e.b+(e.d-e.b)*t-c.z;m=Math.max(m,Math.min(1.12-Math.abs(x*k-z*s),2.17-Math.abs(x*s+z*k-.13)))}return m};for(const e of E.filter((_,i)=>i%5===0))for(const w of[1,-1])for(const turn of[-.6,-.15,.15,.6,1.57]){const l=Math.hypot(e.c-e.a,e.d-e.b);if(l<.5)continue;const nx=(e.d-e.b)/l*w,nz=-(e.c-e.a)/l*w;put(e.a+nx*3.4,e.b+nz*3.4,Math.atan2(-nx,-nz)+1.57-turn,4);far();if(pen()>0)continue;keys({ArrowUp:1});let m=0;for(let i=0;i<70;i++){g.sim(1/60);far();m=Math.max(m,pen())}keys({});o.push(+m.toFixed(3))}return[E.length,o.length,Math.max(...o)]}''')
+  ok('no corner of the car goes into the low stone wall',R[0]>15 and R[1]>20 and R[2]<.03,R)
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)
