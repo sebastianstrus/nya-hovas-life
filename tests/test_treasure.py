@@ -24,15 +24,15 @@ with sync_playwright() as p:
   def tick(n=12):
     run(n);time.sleep(.15);run(4)
   HH='const h=g.MI.hunt,q=h.cur;'
-  put='const p=h.PLACES[q.r[Math.min(2,q.s)]];Object.assign(me,{x:p[0]+.9,z:p[1]+.9,v:0});me.y=g.height(me.x,me.z);g.sim(.03);g.sim(.03);const f=W.find();'
-  tick();ev(A,'P.hunt.start([1,8,9])');tick(20)
-  r=[ev(g,HH+'return q&&[q.id,...q.r,q.s]') for g in G];chk('both hunt for the same three places',r[0]==r[1] and r[0][1:]==[1,8,9,0],r)
-  r=B.evaluate("[document.querySelector('#toast').textContent,document.querySelector('#mis').innerText]");chk('the friend hears of it and gets the riddle','treasure hunt' in r[0] and 'rainbow' in r[1] and 'Clue 1 of 3' in r[1],r)
+  put='const p=h.PLACES[q.r[Math.min(6,q.s)]];Object.assign(me,{x:p[0]+.9,z:p[1]+.9,v:0});me.y=p[4]||g.height(me.x,me.z);g.sim(.03);if(p[4])me.y=p[4];const f=W.find();'
+  tick();ev(A,'P.hunt.start([1,8,9,12,13,16,4])');tick(20)
+  r=[ev(g,HH+'return q&&[q.id,...q.r,q.s]') for g in G];chk('both hunt for the same seven places',r[0]==r[1] and r[0][1:]==[1,8,9,12,13,16,4,0],r)
+  r=B.evaluate("[document.querySelector('#toast').textContent,document.querySelector('#mis').innerText]");chk('the friend hears of it and gets the riddle','treasure hunt' in r[0] and 'rainbow' in r[1] and 'Clue 1 of 7' in r[1],r)
   A.screenshot(path=harness.OUT+'/hunt1.jpg',type='jpeg')
   r=ev(A,HH+put+'const k=f&&f.k;f.f();return[k,q.s,q.x,q.z]');chk('a clue can be read',r[0]=='clue' and r[1]==1,r);tick(20)
-  r=B.evaluate("document.querySelector('#mis').innerText");chk('one sees how far the other is','2/3' in r,r)
-  for i in range(2):ev(B,HH+put+'f.f()')
-  tick();ev(A,HH+put+'f.f()');tick();r=ev(B,HH+put+'W.yaw=me.h=Math.atan2(p[0]-me.x,p[1]-me.z)+.5;W.pitch=.3;W.snap();g.sim(.03);return[f&&f.k,q.s]');chk('the third leads to a chest',r==['chest',2],r);ev(B,'g.render()');B.screenshot(path=harness.OUT+'/hunt2.jpg',type='jpeg')
+  r=B.evaluate("document.querySelector('#mis').innerText");chk('one sees how far the other is','2/7' in r,r)
+  for i in range(6):ev(B,HH+put+'f.f()')
+  tick();ev(A,HH+put+'f.f()');tick();r=ev(B,HH+put+'W.yaw=me.h=Math.atan2(p[0]-me.x,p[1]-me.z)+.5;W.pitch=.3;W.snap();g.sim(.03);return[f&&f.k,q.s]');chk('the seventh leads to a chest',r==['chest',6],r);ev(B,'g.render()');B.screenshot(path=harness.OUT+'/hunt2.jpg',type='jpeg')
   ev(B,HH+'W.find().f()');tick(40);time.sleep(1.2);run(6)
   r=B.evaluate("[document.querySelector('#mfin').innerText,localStorage.nhMis,localStorage.nhDid]");chk('the finder wins and gets the hat','first' in r[0] and 'Pirate' in r[0] and 'hunt' in r[1] and 'hunt' in r[2],r);ev(B,'g.render()');B.screenshot(path=harness.OUT+'/hunt3.jpg',type='jpeg')
   r=[ev(A,'return[!!P.hunt.cur,document.querySelector("#mfin").innerText,P.won.hunt?"hunt":""]')];chk('the other one hears who won',not r[0][0] and 'found the treasure' in r[0][1] and 'hunt' not in r[0][2],r)
@@ -40,7 +40,8 @@ with sync_playwright() as p:
   # leaving, and starting again
   ev(B,'P.hunt.start()');tick(20);a=ev(A,HH+'return q.id');ev(A,'P.hunt.quit(true)');tick(20);chk('one can leave while the other goes on',not ev(A,'return !!P.hunt.cur') and ev(B,'return P.hunt.on'))
   B.evaluate('__bye()');G.pop();time.sleep(.3);run(4)
-  r=ev(A,"""const h=P.hunt,o=[];for(let k=0;k<60;k++){h.start();const r=h.cur.r;o.push(...r);h.quit()}h.start();const q=h.cur;for(let i=0;i<30;i++)g.sim(.05);q.t=80;for(let i=0;i<5;i++)g.sim(.05);return[new Set(o).size,document.querySelector('#mis').innerText]""");chk('every place comes up, and an arrow helps after a while',r[0]==12 and ' m ' in r[1],r)
-  r=ev(A,"""const h=P.hunt,o=[];for(let i=0;i<12;i++){h.quit();const a=[0,1,2,3,4,5,6,7,8,9,10,11].filter(k=>k!==i).slice(0,2);h.start([...a,i]);h.cur.s=2;h.place();const p=h.PLACES[i];let n=0;for(let k=0;k<12;k++){const b=k/12*6.283;Object.assign(me,{x:p[0]+Math.sin(b)*5,z:p[1]+Math.cos(b)*5,v:0,air:0,vy:0,kx:0,kz:0});me.y=g.height(me.x,me.z);W.car=null;g.K.KeyW=1;let ok=0;for(let s=0;s<100&&!ok;s++){W.yaw=me.h=Math.atan2(p[0]-me.x,p[1]-me.z);g.sim(1/30);const f=W.find();ok=f&&f.k==='chest'?1:0}g.K.KeyW=0;n+=ok}o.push(n)}h.quit();return o""");chk('every place can be walked up to',min(r)>=4,r);print('    ',r)
-  r=ev(A,"P.hunt.start([1,8,9]);const h=P.hunt,q=h.cur;q.s=2;h.place();const p=h.PLACES[9];Object.assign(me,{x:p[0]-1.2,z:p[1],y:32,air:0});g.sim(.03);W.find().f();g.sim(.03);return document.querySelector('#mfin').innerText");chk('alone it is against the clock','Your time' in r,r)
+  r=ev(A,"""const h=P.hunt,o=[];for(let k=0;k<250;k++){h.start();const r=h.cur.r;o.push(...r);h.quit()}h.start();const q=h.cur;for(let i=0;i<30;i++)g.sim(.05);q.t=80;for(let i=0;i<5;i++)g.sim(.05);return[new Set(o).size,document.querySelector('#mis').innerText]""");chk('every place comes up, and an arrow helps after a while',r[0]==23 and ' m ' in r[1],r)
+  r=ev(A,"""const h=P.hunt,o=[];for(let i=0;i<17;i++){h.quit();const a=[0,1,2,3,4,5,6,7,8,9,10,11].filter(k=>k!==i).slice(0,6);h.start([...a,i]);h.cur.s=6;h.place();const p=h.PLACES[i];let n=0;for(let k=0;k<12;k++){const b=k/12*6.283;Object.assign(me,{x:p[0]+Math.sin(b)*5,z:p[1]+Math.cos(b)*5,v:0,air:0,vy:0,kx:0,kz:0});me.y=g.height(me.x,me.z,p[4]?60:undefined);W.car=null;g.K.KeyW=1;let ok=0;for(let s=0;s<100&&!ok;s++){W.yaw=me.h=Math.atan2(p[0]-me.x,p[1]-me.z);g.sim(1/30);const f=W.find();ok=f&&f.k==='chest'?1:0}g.K.KeyW=0;n+=ok}o.push(n)}h.quit();return o""");chk('every place can be walked up to',min(r)>=4,r);print('    ',r)
+  r=ev(A,"P.hunt.start([1,8,2,12,13,16,9]);const h=P.hunt,q=h.cur;q.s=6;h.place();const p=h.PLACES[9];Object.assign(me,{x:p[0]-1.2,z:p[1],y:32,air:0});g.sim(.03);W.find().f();g.sim(.03);return document.querySelector('#mfin').innerText");chk('alone it is against the clock','Your time' in r,r)
+  r=ev(A,"const h=P.hunt,o=[];h.quit();for(let k=0;k<80;k++){h.start();const r=h.cur.r;o.push(r.slice(0,3).every(i=>i<12)&&r.slice(3,5).includes(12)&&r.slice(5).includes(17)&&r[6]>16);h.quit()}return o.every(v=>v)");chk('near first, far last, always the big sign and the waterfall',r)
   print(len(bad),'failed');b.close();sys.exit(bool(bad))
