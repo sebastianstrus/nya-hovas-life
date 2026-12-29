@@ -89,5 +89,11 @@ export function createFX(R, { ao = true, samples = 4 } = {}) {
     draw(outM, null);
     R.shadowMap.autoUpdate = shadows;
   }
-  return { render, dispose };
+  /* gets every program ready ahead, in the background where the browser can. They depend on where the picture goes, so it is done for the real target */
+  async function compile(S, cam) {
+    const s = R.getDrawingBufferSize(new T.Vector2()); resize(s.x, s.y); R.setRenderTarget(main);
+    let p; try { p = R.compileAsync(S, cam); } finally { R.setRenderTarget(null); }
+    await Promise.race([p, new Promise(r => setTimeout(r, 12000))]);
+  }
+  return { render, dispose, compile };
 }

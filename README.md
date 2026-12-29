@@ -98,6 +98,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/records.js` | The table of records and its window |
 | `js/online.js` | Rooms, invitation links and the connection to the relay |
 | `js/weather.js` | Sun, seasons, rain, snow and thunder; follows the real weather in Nya Hovås |
+| `js/tiny.js` | Leaves out what is too far away to be seen, or behind a hill |
 | `js/fx.js` | Lighting effects and colour |
 | `assets/` | Map, terrain, houses, trees, textures and the car model |
 | `server/` | Multiplayer relay and the table of records, for Cloudflare Workers |
