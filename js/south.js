@@ -13,9 +13,9 @@ const CR = { x: -180.8, z: 732.5 };
 /* houses along the way borrow walls and roofs from real houses of the same kind elsewhere on the map: [x, z, which one] */
 const HOUSES = [[-142.7, 692, 278], [-127.4, 724.5, 497], [-116.4, 730.5, 503], [-99.3, 737.5, 304], [-79.6, 725.9, 234], [-84, 771, 256], [-76.3, 794, 151], [-55, 812, 531], [-28, 795, 546], [-255.2, 706, 556], [-232.5, 705, 393], [-241, 738.4, 29], [-247, 759, 90], [-251, 780, 562], [-267, 801, 581], [-284, 822, 600], [-289, 662, 402]];
 
-export function layout({ x0, z0, s, nx, nz, edge, extY, gOut }) {
+export function layout({ x0, z0, s, nx, nz, edge, extY, gOut, park }) {
   // the height grid carries on from the last row of the main one, with the same spacing, so there is no seam
-  const X0 = -302.4, Z0 = z0 + (nz - 1) * s, NX = 101, NZ = 132, X1 = X0 + (NX - 1) * s, Z1 = Z0 + (NZ - 1) * s, G = raw(GRID.d);
+  const X0 = -302.4, Z0 = z0 + (nz - 1) * s, NX = 101, NZ = 122 /* the park begins where it ends */, X1 = X0 + (NX - 1) * s, Z1 = Z0 + (NZ - 1) * s, G = raw(GRID.d);
   const dem = (x, z) => { const u = clamp((x - GRID.x) / GRID.s, 0, GRID.nx - 1.001), v = clamp((z - GRID.z) / GRID.s, 0, GRID.nz - 1.001), i = floor(u), j = floor(v), a = u - i, b = v - j, k = j * GRID.nx + i; return lerp(lerp(G[k], G[k + 1], a), lerp(G[k + GRID.nx], G[k + GRID.nx + 1], a), b) / 100; };
   const isIn = (x, z) => z > Z0 && z < Z1 && x > X0 && x < X1;
   const lines = {}, sx = (() => { const q = raw(LINES.bill); let b = 9e9, at = 0; for (let i = 0; i < q.length; i += 2) { const d = hypot(q[i] / 32 - CR.x, q[i + 1] / 32 - CR.z); if (d < b) { b = d; at = i / 2; } } return at; })();
@@ -23,10 +23,10 @@ export function layout({ x0, z0, s, nx, nz, edge, extY, gOut }) {
   const HW = { bill: (i, z) => (z < 580 ? lerp(7.8, 4.1, smooth(537, 580, z)) : 4.1) + 1.1 * smooth(12, 5, abs(i - sx)), ugg: (i, z, n) => 1.5 + 1.5 * smooth(6, 0, n - 1 - i), fork: () => 1.2, dal: i => 2.6 + 4 * smooth(6, 1, i), gard: () => 1.7, tuv: () => 2.4, link: () => 1.1 };
   const edgeY = x => { const u = clamp((x - x0) / s, 0, nx - 1.001), i = floor(u); return lerp(edge[i], edge[i + 1], u - i); };
   for (const k of ['bill', 'tuv', 'link', 'ugg', 'dal', 'fork', 'gard']) {
-    const q = raw(LINES[k]), p = []; for (let i = 0; i < q.length; i += 2) p.push([q[i] / 32, q[i + 1] / 32]); const n = p.length;
+    const q = raw(LINES[k]), p = []; for (let i = 0; i < q.length; i += 2) if (k !== 'bill' || q[i + 1] / 32 < 842) p.push([q[i] / 32, q[i + 1] / 32]); else break; if (k === 'bill') { /* straight on to the street through the park */ const [a, b] = p[p.length - 1], [c, d] = park.lines.main.p.find(v => v[1] >= Z1), m = round((d - b) / 2); for (let i = 1; i <= m; i++) p.push([lerp(a, c, i / m), lerp(b, d, i / m)]); } const n = p.length;
     const j0 = max(0, p.findIndex(q => q[1] >= Z0)); let y = p.map(([x, z], i) => i <= j0 && z < Z0 + 3 ? edgeY(p[j0][0]) : dem(x, z));
     const near = (o, i) => { let b = 9e9, r = 0; for (let j = 0; j < o.p.length; j++) { const d = hypot(o.p[j][0] - p[i][0], o.p[j][1] - p[i][1]); if (d < b) { b = d; r = o.y[j]; } } return r; }, fix = {};
-    if (k === 'bill' || k === 'ugg') for (let i = 0; i <= j0; i++) fix[i] = y[i]; if (k === 'ugg') for (const e of [1, 2, 3]) fix[n - e] = near(lines.bill, n - 1); if (k === 'link') { fix[0] = near(lines.tuv, 0); fix[n - 1] = near(lines.bill, n - 1); } if (k === 'dal') fix[n - 1] = near(lines.bill, n - 1); if (k === 'fork') { fix[0] = near(lines.ugg, 0); fix[n - 1] = near(lines.dal, n - 1); } if (k === 'gard') fix[0] = near(lines.dal, 0);
+    if (k === 'bill' || k === 'ugg') for (let i = 0; i <= j0; i++) fix[i] = y[i]; if (k === 'bill') for (const e of [1, 2]) fix[n - e] = park.near('main', ...p[n - e])?.y ?? y[n - e]; if (k === 'ugg') for (const e of [1, 2, 3]) fix[n - e] = near(lines.bill, n - 1); if (k === 'link') { fix[0] = near(lines.tuv, 0); fix[n - 1] = near(lines.bill, n - 1); } if (k === 'dal') fix[n - 1] = near(lines.bill, n - 1); if (k === 'fork') { fix[0] = near(lines.ugg, 0); fix[n - 1] = near(lines.dal, n - 1); } if (k === 'gard') fix[0] = near(lines.dal, 0);
     for (let r = 0; r < (k === 'bill' ? 90 : 45); r++) { const o = y.slice(); for (let i = 0; i < n; i++) y[i] = fix[i] ?? (o[max(0, i - 1)] + 2 * o[i] + o[min(n - 1, i + 1)]) / 4; }
     const d = p.map((_, i) => { const a = p[max(0, i - 1)], b = p[min(n - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
     lines[k] = { k, p, y, d, n, hw: p.map((q, i) => HW[k](i, q[1], n)) };
@@ -44,16 +44,16 @@ export function layout({ x0, z0, s, nx, nz, edge, extY, gOut }) {
   const H = new Float32Array(NX * NZ); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const x = X0 + i * s, z = Z0 + j * s; let h = dem(x, z);
     for (const [a, b] of HOUSES) { const d = hypot(x - a, z - b); if (d < 17) h = lerp(h, dem(a, b), .85 * (1 - smooth(8, 17, d))); }
-    h = lerp(z < 700 ? extY(x, z) : lerp(extY(x, 700), gOut(x, z), smooth(700, 730, z)), h, smooth(2, 18, X1 - x)); h = lerp(gOut(x, z) + .1, h, smooth(0, 24, min(x - X0, Z1 - z)));
+    h = lerp(z < 700 ? extY(x, z) : lerp(extY(x, 700), gOut(x, z), smooth(700, 730, z)), h, smooth(2, 18, X1 - x)); h = lerp(gOut(x, z) + .1, h, smooth(0, 24, x - X0)); const Zp = lerp(gOut(x, z) + .1, park.ground(x, max(z, Z1 + .01)), smooth(0, 24, x - X0)); h = lerp(Zp, h, smooth(0, 26, Z1 - z));
     for (const k of ['gard', 'dal', 'fork', 'tuv', 'link', 'ugg', 'pave', 'bill']) if (near(k, x, z, o)) { const e = max(0, o.d - (k === 'bill' ? .9 : 1.5)); h = clamp(h, o.y - .03 - e * .5, o.y - .03 + e * (k === 'bill' || k === 'pave' ? .75 : .45)); }
-    H[j * NX + i] = lerp(edgeY(x), h, smooth(0, 14, z - Z0));
+    H[j * NX + i] = j === NZ - 1 ? park.ground(x, Z1 + .01) : lerp(edgeY(x), h, smooth(0, 14, z - Z0));
   }
   const distRoad = (x, z) => { let b = 60; for (const k of ['bill', 'tuv', 'dal', 'gard']) if (near(k, x, z, o)) b = min(b, o.d); return max(.5, b); };
   const distAny = (x, z) => { let b = 60; for (const k in lines) if (near(k, x, z, o)) b = min(b, o.d); return b; };
   /* how far one may go: returns true when something was in the way */
   const west = -286, south = 806, right = z => z < 650 ? -9 : max(-46, -9 - (z - 650) * 1.4);
-  const limit = (p, LZ) => { if (p.z <= LZ) return false; if (p.x >= -9) return null; let hit = false; if (p.z > south) { p.z = south; hit = true; } if (p.x < west) { if (west - p.x < p.z - LZ) p.x = west; else p.z = LZ; hit = true; } if (p.x > right(p.z)) { p.x = right(p.z); hit = true; } return hit; };
-  const A = { X0, Z0, X1, Z1, NX, NZ, s, H, isIn, lines, near, cell, cells, distRoad, distAny, limit, inside: (x, z) => z > Z0 && z < south && x > west && x < right(z), start: i => lines.ugg.p[i], houses(HS) {
+  const limit = (p, LZ) => { if (p.z <= LZ) return false; if (p.x >= -9) return null; let hit = false; if (p.x < west) { if (west - p.x < p.z - LZ) p.x = west; else p.z = LZ; hit = true; } if (p.x > right(p.z)) { p.x = right(p.z); hit = true; } return hit; };
+  const A = { X0, Z0, X1, Z1, NX, NZ, s, H, isIn, lines, near, cell, cells, distRoad, distAny, limit, open: (x, z) => z > Z0 && z <= Z1 && x > west && x < right(z), inside: (x, z) => z > Z0 && z < south && x > west && x < right(z), start: i => lines.ugg.p[i], houses(HS) {
     const by = new Map(HS.map(d => [d.i, d])); HOUSES.forEach(([x, z, id], n) => { const d = by.get(id); if (!d) return; const q = JSON.parse(JSON.stringify(d)); let a = 0, b = 0; const m = d.p.length / 2; for (let i = 0; i < m; i++) { a += d.p[i * 2] / 100 / m; b += d.p[i * 2 + 1] / 100 / m; } const dx = x - a, dz = z - b; q.i = 900 + n; q.p = d.p.map((v, i) => round(v + (i % 2 ? dz : dx) * 100)); if (q.r) q.r = q.r.map(r => [r[0] + dx, r[1] + dz, ...r.slice(2)]); q.o = [d.o[0] - dx, d.o[1] - dz]; HS.push(q);
       const P = []; for (let i = 0; i < m; i++) P.push([q.p[i * 2] / 100, q.p[i * 2 + 1] / 100]); for (let i = floor((x - 24 - X0) / CS); i < (x + 24 - X0) / CS; i++) for (let j = floor((z - 24 - Z0) / CS); j < (z + 24 - Z0) / CS; j++) { if (i < 0 || j < 0 || i >= CW || j >= CH) continue; const u = X0 + (i + .5) * CS, v = Z0 + (j + .5) * CS; let c = false; for (let e = 0, f = m - 1; e < m; f = e++) if ((P[e][1] > v) !== (P[f][1] > v) && u < (P[f][0] - P[e][0]) * (v - P[e][1]) / (P[f][1] - P[e][1]) + P[e][0]) c = !c; if (c) cells[j * CW + i] = 128; } });
   }, trees(veg, touch) {
@@ -61,7 +61,7 @@ export function layout({ x0, z0, s, nx, nz, edge, extY, gOut }) {
     const rnd = roll(90210), D = touch ? 6.6 : 5.6; for (let x = X0 + 3; x < X1 + 6; x += D) for (let z = Z0 + 2; z < Z1; z += D) { const a = x + rnd() * D * .9, b = z + rnd() * D * .9, r = rnd(), k = rnd(), d = distAny(a, b); if (a > -30 && b < 716 && rnd() < .5) continue; if (d < (k < .25 ? 2.6 : 3.6) || HOUSES.some(([u, v]) => hypot(a - u, b - v) < 14) || field(a, b) || b > 700 && a > -165 && d > 8 && r > .4 || a > -158 && b > 672 && r > .3 || hypot(a + 48, b - 547) < 5) continue; if (r > (d > 45 ? .55 : .86)) continue; const pine = lerp(.62, .2, smooth(600, 700, b)); veg[k < pine ? 0 : 1].push([a, b]); if (d < 9 && rnd() < .4) veg[2].push([a + 1.6, b + 1]); if (rnd() < .06 && d > 4) veg[3].push([a - 1.4, b + .8]); }
     // stones beside the path, as in the street view picture; the big smooth one stands alone at the beginning
     const u = lines.ugg; A.stones = []; for (let i = 0; i < u.n - 25; i++) { if (rnd() < (i < 60 ? .35 : .8) || u.p[i][1] < Z0) continue; const e = rnd() < .5 ? 1 : -1, r = .22 + rnd() ** 2 * .75, w = 2.1 + r * 1.2 + rnd() * 1.6, [x, z] = u.p[i], [dx, dz] = u.d[i]; if (distAny(x + dz * w * e, z - dx * w * e) > .5) A.stones.push([x + dz * w * e, z - dx * w * e, r, rnd() * 6]); }
-    for (let i = 0; i < 190; i++) { const a = rnd() * 6.283, x = -162 + cos(a) * (150 + rnd() * 70), z = 740 + sin(a) * (175 + rnd() * 60); if (z < 716 && x > -62 || z < 545 || z > 921 || isIn(x, z) || x > -62 && abs(z - 888) < 9) continue; veg[rnd() < .55 ? 0 : 1].push([x, z, gOut(x, z) - .7]); }
+    for (let i = 0; i < 190; i++) { const a = rnd() * 6.283, x = -162 + cos(a) * (150 + rnd() * 70), z = 740 + sin(a) * (175 + rnd() * 60); if (z < 716 && x > -62 || z < 545 || z > 872 || isIn(x, z)) continue; veg[rnd() < .55 ? 0 : 1].push([x, z, gOut(x, z) - .7]); }
   }, lamps() { const o = [], put = (k, i, e, off = .9) => { const L = lines[k]; if (!L.p[i]) return; const w = (L.hw[i] + off) * e, x = L.p[i][0] + L.d[i][1] * w, z = L.p[i][1] - L.d[i][0] * w; o.push({ x, z, a: atan2(-L.d[i][1] * e, L.d[i][0] * e), t: 0, f: 0 }); }; for (let i = 5; i < lines.ugg.n - 8; i += 12) put('ugg', i, 1); put('ugg', lines.ugg.n - 4, 1, 3.6); for (let i = 16; i < lines.bill.n; i += 17) if (lines.bill.p[i][1] < 870 && abs(i - sx) > 6) put('bill', i, 1, 1.3); for (let i = 4; i < lines.dal.n; i += 15) put('dal', i, 1); for (let i = 8; i < lines.tuv.n; i += 16) put('tuv', i, 1); return o; }, sx };
   return A;
 }

@@ -31,6 +31,9 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.785,.85)*(.93+.1*n2),s*.97);roug
 export const dry = m => { m.defines = { ...m.defines, DRY: '' }; return m; }, kind = (m, k) => { m.defines = { ...m.defines, [k]: '' }; return m; };
 
 const now = () => window.__now ?? Date.now();
+/* what people say when they meet: good morning only in the morning, good evening when it is evening or dark. `chosen` is the time picked in the menu, if any */
+let chosen = 'natural'; export const part = (ms = now()) => { if (chosen === 'night' || chosen === 'sunset') return 'evening'; const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Stockholm', hour: '2-digit', hourCycle: 'h23' }).format(ms); if (chosen === 'day') return h >= 5 && h < 10 ? 'morning' : 'day'; return h >= 5 && h < 10 ? 'morning' : h >= 10 && h < 18 ? 'day' : 'evening'; };
+const HELLO = { en: { morning: 'Good morning!', day: 'Hello!', evening: 'Good evening!' }, sv: { morning: 'God morgon!', day: 'God dag!', evening: 'God kväll!' } }; export const hello = lang => HELLO[lang][part()];
 /* trees and lawns follow the calendar of the west coast: bare from November to April */
 export const season = (ms = now()) => { const d = new Date(ms), n = floor((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1; return { bare: n > 315 || n < 110, gold: n >= 268 && n <= 315, fresh: n >= 110 && n < 140, dull: max(smooth(275, 335, n), 1 - smooth(85, 128, n)) }; };
 /* height of the sun in degrees and its direction in the game (x east, z south) */
@@ -55,7 +58,7 @@ export function createWeather({ R, S, sun, hemi, sky, skyU, sunDir, cam, touch, 
   let report = null, isN = false, tellT = 0, wasCo = false, envT = 0, sig = [], wind = 0, snap = true; const ZERO = { cov: .35, rain: 0, flakes: 0, fog: 0, thunder: 0, snow: 0, wet: 0, wind: 3, gold: 0 }, st = { ...ZERO, el: 38 }, moon = sunDir.clone(), dir = sunDir.clone();
   WX.dry = season().dull * .75;
   let over = false; const west = new T.Vector3(-.93, .135, .30).normalize(), eff = () => company() ? { t: 'natural', w: 'natural' } : over && pick.t === 'natural' ? { ...pick, t: 'sunset' } : pick;
-  const goal = () => { const e = eff(), s = sunAt(), o = { ...ZERO, ...(e.w === 'natural' ? report || {} : PRESET[e.w]) }; o.el = e.t === 'day' ? 38 : e.t === 'night' ? -25 : e.t === 'sunset' ? 8 : s.el; o.gold = e.t === 'sunset' ? 1 : 0; o.dir = e.t === 'sunset' ? west : e.t === 'natural' && s.el > -5 ? s : null; return o; };
+  const goal = () => { const e = eff(); chosen = e.t; const s = sunAt(), o = { ...ZERO, ...(e.w === 'natural' ? report || {} : PRESET[e.w]) }; o.el = e.t === 'day' ? 38 : e.t === 'night' ? -25 : e.t === 'sunset' ? 8 : s.el; o.gold = e.t === 'sunset' ? 1 : 0; o.dir = e.t === 'sunset' ? west : e.t === 'natural' && s.el > -5 ? s : null; return o; };
 
   /* ---- light ---- */
   const c1 = new T.Color(), pm = new T.PMREMGenerator(R); let envRT = null; const scE = new T.Scene(), skE = sky.clone(), gE = new T.Mesh(new T.CircleGeometry(900, 24).rotateX(-PI / 2), new T.MeshBasicMaterial()); gE.position.y = -12; scE.add(skE, gE);
