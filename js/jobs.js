@@ -54,7 +54,7 @@ export function createJobs(K) {
   who('patrol', 'Vera', 18, -71.5, 263.8, 2.5, { ts: 2, top: 0xe07a2c, leg: 0x2f3d72, shoe: 0x4a3222, skin: 0xe6b395, hair: 0x7a4a2c, hs: 2, g: 1, ht: 15 });
 
   /* ---- things ---- */
-  const mat = std({ vertexColors: true, roughness: .7 }), B = (w, h, d, x, y, z, r = 0) => new T.BoxGeometry(w, h, d).rotateY(r).translate(x, y, z), put = o => { o.visible = false; S.add(o); return o; }, basic = (color, o = 1) => new T.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, fog: false, side: T.DoubleSide });
+  const mat = std({ vertexColors: true, roughness: .7 }), B = (w, h, d, x, y, z, r = 0) => new T.BoxGeometry(w, h, d).rotateY(r).translate(x, y, z), /* not culled: above.js leaves such things out of its pictures. Otherwise a ring in the air is a wall for a helicopter */ put = o => { o.visible = false; o.frustumCulled = false; S.add(o); return o; }, basic = (color, o = 1) => new T.MeshBasicMaterial({ color, transparent: o < 1, opacity: o, fog: false, side: T.DoubleSide });
   const parcel = put(new T.Mesh(join([[B(.52, .4, .42, 0, 0, 0), 0xc49a62], [B(.524, .404, .07, 0, 0, 0), 0xe8dcc0], [B(.16, .1, .004, .13, .06, .212), 0xf6f3ea]]), mat)); parcel.castShadow = true;
   const cross = put(new T.Mesh(join([.785, -.785].map(a => [B(3.2, .03, .4, 0, 0, 0, a), 0xffffff])), basic(0xff3a2a)));
   /* parking: a frame on the ground and cones along both long sides */
