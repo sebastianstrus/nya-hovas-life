@@ -11,7 +11,7 @@ export function createLamps({ touch }) {
   C.lights_fragment_end += `
 #ifdef STANDARD
 if(nhL[0].w>0.){vec3 nhP=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz,nhN=(vec4(normal,0.)*viewMatrix).xyz;float nhI=0.;
-for(int i=0;i<${N};i++){vec4 l=nhL[i];vec3 d=l.xyz-nhP;float r=dot(d,d),q=1.-r/max(l.w*l.w,.01);if(q>0.){d*=inversesqrt(r+.01);nhI+=q*q*(max(dot(nhN,d),0.)*.85+.15)*smoothstep(-.2,.25,d.y)*(l.w>8.?1.:.6);}}
+for(int i=0;i<${N};i++){vec4 l=nhL[i];if(l.y<-900.)break;vec3 d=l.xyz-nhP;float r=dot(d,d),q=1.-r/max(l.w*l.w,.01);if(q>0.){d*=inversesqrt(r+.01);nhI+=q*q*(max(dot(nhN,d),0.)*.85+.15)*smoothstep(-.2,.25,d.y)*(l.w>8.?1.:.6);}}
 reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseColor)*vec3(1.,.74,.45)*nhI*LAMPK;}
 #endif
 `.replace('LAMPK', '9.5');

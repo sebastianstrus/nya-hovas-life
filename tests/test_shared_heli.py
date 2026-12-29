@@ -7,7 +7,7 @@ def ok(n,v,i=''):
   print('ok  ' if v else 'FAIL',n,i if not v else '')
   if not v:bad.append(n)
 with sync_playwright() as p:
-  b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);x=b.new_context(viewport={'width':640,'height':400});G=[];harness.local_three(x);x.route('**/fonts.*/**',lambda r:r.abort());x.add_init_script(FAKE)
+  b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);x=b.new_context(viewport={'width':640,'height':400});G=[];harness.local_three(x);x.route('**/fonts.*/**',lambda r:r.abort());x.add_init_script(FAKE);x.add_init_script("{const D=Date,h=new D().getUTCHours(),k=(22-h)*36e5,N=D.now.bind(D);D.now=()=>N()+k;window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now())}};window.Date.now=D.now}") # in company the time of day is the real one, so it is always ten in the evening here
   def join(n):
     g=x.new_page();g.on('pageerror',lambda e:ok('no script error',False,str(e)+(e.stack or '')[:300]));g.on('console',lambda m:ok('state fits',False,m.text) if 'too big' in m.text else None);g.add_init_script("localStorage.nhMe=JSON.stringify(%s)"%json.dumps({'g':1,'a':0,'sk':1,'h':6,'hc':4,'gl':0,'t':4,'tc':8,'b':0,'bc':6,'sc':9,'ht':0,'hh':0,'bk':1,'kc':5,'n':n,'p':1}));g.goto('http://127.0.0.1:8123/index.html');g.wait_for_function('window.__g',timeout=170000);ev(g,'g.begin("walk");');G.append(g);return g
   def ev(g,js):return g.evaluate('()=>{const g=window.__g,W=g.W,P=W.P,me=W.me,H=g.H;%s}'%js)
