@@ -22,10 +22,10 @@ reflectedLight.directDiffuse+=BRDF_Lambert(material.diffuseColor)*vec3(1.,.74,.4
   let t = 0, near = [], cut = 1e9;
   const step = (dt, cam, k) => {
     if (k <= 0) { if (val[3]) val.fill(0); near = []; t = 0; return; } const e = cam.matrixWorld.elements, cx = cam.position.x - e[8] * 11, cz = cam.position.z - e[10] * 11, cy = cam.position.y, score = l => hypot(l.x - cx, l.z - cz, (l.y - cy) * .5) - l.r * 1.6;
-    if ((t -= dt) <= 0) { t = .12; near = []; for (const l of all) { l.s = score(l); if (l.s < 95 && !l.off?.()) near.push(l); } near.sort((a, b) => a.s - b.s); near.length = min(near.length, N + 6); }
+    if ((t -= dt) <= 0) { t = .12; near = []; for (const l of all) { l.s = score(l); if (l.s < 95 && !l.dead && !l.off?.()) near.push(l); } near.sort((a, b) => a.s - b.s); near.length = min(near.length, N + 6); }
     /* the last ones fade as they get far, so that none is switched on or off in sight */
-    for (const l of near) l.s = score(l); near.sort((a, b) => a.s - b.s); cut = near.length > N ? near[N].s : 95;
-    for (let i = 0; i < N; i++) { const l = near[i], f = l ? min(1, max(0, (cut - l.s) / 9)) * k : 0; val[i * 4] = l ? l.x : 0; val[i * 4 + 1] = l ? l.y : -999; val[i * 4 + 2] = l ? l.z : 0; val[i * 4 + 3] = l ? max(.02, l.r * Math.sqrt(f)) : .02; }
+    for (const l of near) l.s = score(l) + (l.dead ? 999 : 0); near.sort((a, b) => a.s - b.s); cut = near.length > N ? near[N].s : 95;
+    for (let i = 0; i < N; i++) { const l = near[i], f = l && !l.dead ? min(1, max(0, (cut - l.s) / 9)) * k : 0; val[i * 4] = l ? l.x : 0; val[i * 4 + 1] = l ? l.y : -999; val[i * 4 + 2] = l ? l.z : 0; val[i * 4 + 3] = l ? max(.02, l.r * Math.sqrt(f)) : .02; }
   };
   return { add, fromBoxes, step, all, N, val, far: touch ? 'smoothstep(26.,60.,length(vViewPosition))' : 'smoothstep(50.,95.,length(vViewPosition))' };
 }
