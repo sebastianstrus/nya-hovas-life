@@ -44,11 +44,13 @@ export function leafMaterial(m) {
   return m;
 }
 
-export function floraGeo(rnd, touch, sea = {}) {
-  const mk = () => { const p = [], n = [], u = [], c = []; return {
+/* one mesh out of solid wood and flat cards with leaves on them */
+const mk = () => { const p = [], n = [], u = [], c = []; return {
     solid(g0, h) { const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { p.push(P.getX(i), P.getY(i), P.getZ(i)); n.push(N.getX(i), N.getY(i), N.getZ(i)); u.push(.03, .06); const k = new T.Color(typeof h === 'function' ? h(P.getY(i)) : h); c.push(k.r, k.g, k.b); } },
     card(v, cell, nf, col) { for (const t of [0, 1, 2, 0, 2, 3]) { p.push(...v[t]); n.push(...nf(v[t])); const [a, b, d, e] = CELL[cell]; u.push([a, b, b, a][t], [d, d, e, e][t]); const k = col(v[t]); c.push(k[0], k[1], k[2]); } },
     done() { const g = new T.BufferGeometry(); for (const [a, b, s] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]]) g.setAttribute(a, new T.Float32BufferAttribute(b, s)); return g; } }; };
+
+export function floraGeo(rnd, touch, sea = {}) {
   const norm = (x, y, z) => { const l = hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }, V = new T.Vector3(), Q = new T.Quaternion(), E = new T.Euler();
   const limb = (m, a, b, r0, r1, c) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new T.CylinderGeometry(r1, r0, l, 5).translate(0, l / 2, 0).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize())).translate(...a); m.solid(g, c); };
 
@@ -127,3 +129,23 @@ float ft=smoothstep(.16,-.32,rh);rk*=mix(vec3(1.),vec3(.42,.41,.36),ft);diffuseC
   return m;
 }
 export const leafUV = t => [[CELL[1][0], CELL[1][1], CELL[1][1], CELL[1][0]][t], [.504, .504, .996, .996][t]];
+
+/* ---------- an old apple tree: a short leaning trunk, crooked limbs, leaves at the ends of the twigs and apples hanging below them ---------- */
+export function appleTree(touch) {
+  let sd = 4711; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, V3 = (x, y, z) => new T.Vector3(x, y, z), m = mk(), tips = [], UP = V3(0, 1, 0), C0 = V3(.1, 2.75, 0);
+  /* a bent, tapering limb: rings along a curve, so that the pieces join without steps */
+  const limb = (P, r0, r1, n) => { const c = new T.CatmullRomCurve3(P), k = (P.length - 1) * (touch ? 2 : 3), g = new T.TubeGeometry(c, k, 1, n, false), q = g.attributes.position, v = V3(0, 0, 0); for (let i = 0; i <= k; i++) { const o = c.getPointAt(i / k), r = r0 + (r1 - r0) * i / k; for (let j = 0; j <= n; j++) { const a = i * (n + 1) + j; v.fromBufferAttribute(q, a).sub(o).multiplyScalar(r * (1 + (r0 > .05 ? .1 * sin(j * 2.4 + i) : 0))).add(o); q.setXYZ(a, v.x, v.y, v.z); } } g.computeVertexNormals(); m.solid(g, r0 > .05 ? y => sin(y * 23) + sin(y * 9.7) > .9 ? 0x5a4d42 : 0x75675a : 0x5b4a3c); };
+  const grow = (o, d, l, r, k) => { const P = [o.clone()], e = d.clone(); for (let i = 0; i < 3; i++) { e.add(V3((R() - .5) * .55, (R() - .4) * .4, (R() - .5) * .55)).normalize(); P.push(P[i].clone().addScaledVector(e, l / 3)); } limb(P, r, r * .55, k ? 6 : 4); const end = P[3]; if (!k) { tips.push([end, e], [P[2], e]); return; } if (k < 3) tips.push([P[2], e]); const n = k === 2 ? 4 : 3; for (let i = 0; i < n; i++) { const s = V3(R() - .5, .12 + R() * .3, R() - .5).normalize(), q = i && k > 1 ? P[2] : end; grow(q, e.clone().multiplyScalar(.75).add(s.multiplyScalar(.95)).normalize(), l * (.62 + R() * .16), r * .55, k - 1); } };
+  limb([V3(0, -.25, 0), V3(.02, .1, 0), V3(.1, .75, .05), V3(.08, 1.4, 0)], .2, .13, 9); for (let i = 0; i < 5; i++) { const a = i * 1.257 + .4; m.solid(new T.ConeGeometry(.09, .34, 5).rotateX(.55).rotateY(a).translate(sin(a) * .13, .08, cos(a) * .13), 0x5a4d42); }
+  for (let i = 0; i < 5; i++) { const a = i * 1.257 + R() * .5; grow(V3(.09, 1.18 + i * .06, .02), V3(cos(a) * .95, .62 + R() * .5, sin(a) * .95).normalize(), .95 + R() * .2, .085, 2); }
+  /* leaves: small sprays round every twig, darker inside the crown and below */
+  const Q = new T.Quaternion(), E = new T.Euler(), v = V3(0, 0, 0), G = [new T.Color(0x86a24a), new T.Color(0x76933f), new T.Color(0x97ad55)], far = max(...tips.map(([p]) => p.distanceTo(C0)));
+  for (const [p, d] of tips) for (let i = 0; i < (touch ? 3 : 5); i++) { const w = .2 + R() * .12, c = p.clone().addScaledVector(d, (R() - .35) * .34).add(V3(R() - .5, R() - .45, R() - .5).multiplyScalar(.36)), k = G[floor(R() * 3)], s = .88 + R() * .24; Q.setFromEuler(E.set((R() - .5) * 2.2, R() * 6.283, R() * 6.283));
+    m.card([[-w, -w], [w, -w], [w, w], [-w, w]].map(([x, y]) => { v.set(x, y, 0).applyQuaternion(Q).add(c); return [v.x, v.y, v.z]; }), 1, q => { const n = V3(...q).sub(C0).normalize().add(V3(...q).sub(p).multiplyScalar(1.2)).add(V3(0, .35, 0)).normalize(); return [n.x, n.y, n.z]; }, q => { const o = min(1, hypot(q[0] - C0.x, q[1] - C0.y, q[2] - C0.z) / far), l = s * (.3 + .5 * o * o + .26 * min(1, max(0, (q[1] - 1.5) / 2.6))); return [k.r * l, k.g * l, k.b * l]; }); }
+  /* apples: a hollow at both ends, a stalk, a red cheek towards the light and yellow-green in the shade */
+  const L = [], ag = new T.LatheGeometry([[.001, -.041], [.014, -.046], [.03, -.041], [.045, -.022], [.052, .004], [.05, .026], [.038, .042], [.022, .046], [.01, .04], [.001, .031]].map(p => new T.Vector2(...p)), touch ? 9 : 14), red = new T.Color(0xb3201c), deep = new T.Color(0x7d1216), yel = new T.Color(0xc9b24a), c = new T.Color(), hang = [];
+  const apple = (x, y, z, s, tilt, stalk) => { const g = ag.clone().rotateY(R() * 6.283).rotateX(tilt).scale(s, s, s).translate(x, y, z), P = g.attributes.position, C = [], ph = R() * 6.283, ripe = .58 + R() * .5; for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getZ(i) - z, P.getX(i) - x), h = (P.getY(i) - y) / s / .05, k = min(1, max(0, ripe + .42 * cos(a - ph) + .22 * h + .07 * sin(a * 11 + ph))); c.copy(yel).lerp(red, k).lerp(deep, max(0, k - .75) * 1.4); C.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); L.push(g.toNonIndexed()); if (stalk) { const q = new T.CylinderGeometry(.0035, .0045, .07, 4).translate(x, y + .06 * s, z), D = []; for (let i = 0; i < q.attributes.position.count; i++) D.push(.16, .1, .06); q.setAttribute('color', new T.Float32BufferAttribute(D, 3)); L.push(q.toNonIndexed()); } };
+  for (const [p] of [...tips].sort(() => R() - .5)) { if (hang.length >= (touch ? 38 : 64)) break; if (p.distanceTo(C0) < far * .5 || p.y < 1.35) continue; const n = R() < .35 ? 2 : 1; for (let i = 0; i < n; i++) { const o = p.clone().sub(C0).setY(0).normalize().multiplyScalar(.1 + R() * .12), q = p.clone().add(o).add(V3((R() - .5) * .12, -.13 - R() * .1, (R() - .5) * .12)); if (hang.some(h => h.distanceTo(q) < .115)) continue; hang.push(q); apple(q.x, q.y, q.z, .92 + R() * .28, (R() - .5) * .5, 1); } }
+  const fallen = []; for (let i = 0; i < 9; i++) { const a = R() * 6.283, r = .7 + R() * 1.3; fallen.push([cos(a) * r, sin(a) * r]); }
+  return { wood: m.done(), apples: L, fallen, apple: (x, y, z) => { const n = L.length; apple(x, y, z, .95, 1 + R(), 0); return L.splice(n); }, n: hang.length };
+}
