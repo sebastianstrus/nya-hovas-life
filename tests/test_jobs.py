@@ -44,7 +44,10 @@ with sync_playwright() as p:
   r=ev("const a=[me.carry,M.goal.w];H.start(0);Object.assign(H,{x:54,z:203,y:60,h:0,vx:0,vz:0,vy:0,landed:false,rp:1});S(5);H.photo();const w=M.goal.w;g.K.ShiftLeft=1;let i=0;for(;i<500&&!H.landed;i++)S(1);g.K.ShiftLeft=0;S(4);const y=H.y;H.stop();S(10);const b=[W.on,+me.y.toFixed(1)];return[a,w,i,y,b,M.goal.w,g.big[650].H]");print('    ',r);ok('landed on ICA and out on the roof',r[3]>38 and r[4][0] and r[4][1]>38 and 'cross' in r[5],r)
   r=ev("const T=[47,208];g.K.KeyW=1;let k=0;while(Math.hypot(me.x-T[0],me.z-T[1])>1.6&&k++<300){W.yaw=me.h=Math.atan2(T[0]-me.x,T[1]-me.z);S(1)}g.K.KeyW=0;S(5);const f=W.find();f&&f.f();S(5);return[k,f&&f.k,M.cur,localStorage.nhMis]");shot('job_roof');ok('the parcel is put down',r[1]=='drop' and r[2] is None and 'roof' in r[3],r)
   # slalom, ridden by a simple pilot
-  ev("H.stop(1);S(2);M.start('slalom');g.J.start({x:-2160,z:480,h:-1.2});S(5)")
+  ev("H.stop(1);S(2);if(!g.J.ready)g.J.build();M.start('slalom');g.J.start(g.J.DOCK);S(5)")
+  r=ev("const L=M.cur.L,J=g.J,o=[];for(const a of L)for(const u of[-5,-2.5,0,2.5,5])if(!J.free(a.x+a.nz*u,a.z-a.nx*u))o.push([a.x,a.z,u]);return o");ok('open water in every gate',not r,r)
+  # from the beach to the first gate: only where the arrow points
+  r=ev("const J=g.J,K=g.K,m=[];let i=0,stuck=0,far=0;for(;i<30*150&&M.cur&&!M.cur.i&&J.z>-300;i++){const a=M.goal;if(m[m.length-1]!==a.w+a.x)m.push(a.w+a.x);const d=Math.atan2(a.x-J.x,a.z-J.z),w=Math.atan2(Math.sin(d-J.h),Math.cos(d-J.h)),v=Math.hypot(J.vx,J.vz);K.KeyW=Math.abs(w)<.6&&v<17||v<5?1:0;K.KeyA=w>.05?1:0;K.KeyD=w<-.05?1:0;S(1);if(J.out)far++;if(v<1&&i>60)stuck++}K.KeyW=K.KeyA=K.KeyD=0;return[Math.round(i/30),J.x,J.z,stuck,far,m,document.querySelector('#mis').innerText]");print('    ',r);ok('from the beach out to the first gate',r[2]<=-295 and r[3]<30 and r[4]==0,r)
   for n in range(16):
     r=ev("const q=M.cur,J=g.J,K=g.K;if(!q)return[10,0,0];let t=0;for(let i=0;i<240&&M.cur;i++){const a=q.L[q.i],e=Math.hypot(a.x-J.x,a.z-J.z),k=e>14?0:0,d=Math.atan2(a.x-J.x-0*a.nx,a.z-J.z),w=Math.atan2(Math.sin(d-J.h),Math.cos(d-J.h));K.KeyW=Math.abs(w)<.7||Math.hypot(J.vx,J.vz)<7?1:0;K.KeyA=w>.05?1:0;K.KeyD=w<-.05?1:0;S(1)}K.KeyW=K.KeyA=K.KeyD=0;return[M.cur?q.i:10,+q.t.toFixed(1),J.on,document.querySelector('#toast').textContent]")
     if n==3:shot('job_slalom')

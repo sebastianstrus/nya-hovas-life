@@ -141,6 +141,7 @@ const q_ = clamp(1 - cam.position.y / FALL.top, 0, 1), e_ = hypot((cam.position.
 
   /* ---- every frame ---- */
   let acc = 0, sun0 = null, dens = 1; const Mx = new T.Matrix4();
+  /* may a ski be here? for tests and for whoever lays out a course */ J.free = (x, z, r = 1.9) => { if (z < -330 && field(x, z) < r + 1.3) return false; if (z > -420) for (let i = 0; i < 12; i++) if (solid(x + sin(i * .5236) * r, z + cos(i * .5236) * r)) return false; for (const b of WE.boats || []) if (hypot(x - b[0], z - b[1]) < 4.4) return false; for (const e of hash.get(hk(x, z)) || []) { if (e.brk != null) continue; if (e.r) { if (hypot(x - e.x, z - e.z) < r + e.r && abs(e.y - SEA) < 3.5) return false; } else if (SEA + .5 > e.y0 && SEA < e.y1) { const ax = e.c - e.a, az = e.d - e.b, t = clamp(((x - e.a) * ax + (z - e.b) * az) / (ax * ax + az * az || 1), 0, 1); if (hypot(x - e.a - ax * t, z - e.b - az * t) < r) return false; } } return true; };
   J.skis = () => home ? [home, DOCK] : [DOCK];
   /* on the little map: where the ski lies, or on its rim the way there once one is by the sea */
   J.map = (g, me_) => { const x0 = me_ ? me_.x : c.x, z0 = me_ ? me_.z : c.z; if (J.on || x0 > -1350) return; const q = home || DOCK, dx = q.x - x0, dz = q.z - z0, d = hypot(dx, dz), k = d > 84 ? 84 / d : 1, x = x0 + dx * k, z = z0 + dz * k; g.beginPath(); g.arc(x, z, 8.5, 0, 7); g.fillStyle = '#1f6fd6'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); };
