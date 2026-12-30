@@ -433,7 +433,7 @@ for(const[z,s]of[[552.5,1],[555.3,1],[558.1,1],[566,1],[568.8,1],[574.4,1],[596,
 for(const[u,o]of[[22.4,5.8],[30.2,5.8],[35.4,5.8],[-3.4,7.6],[-11.2,8.4]])parked.push([...krAt(u,o),.742]);
 for(const[x,z,h]of[[42.03,264.67,2.09],[43.36,267.02,2.09],[46.07,271.8,2.09],[14.9,252.7,-2.39]])parked.push([x,z,h]);
 parked.push(...WE.parked,...PK.parked);for(const[x,h]of[[-11.4,0],[-8.8,PI],[-6.2,0],[-1.1,0]])parked.push([x,415.6,h]);parked.push([14.8,388.5,PI],[17.35,388.7,0],[-73.4,487.6,PI-.144]);
-/* one space of each size stays free for the parking test in the missions */for(let i=parked.length-1;i>=0;i--)if([[27.4,155.9,3.1],[12.7,174.3,3.1],[25,175.2,2.4]].some(([x,z,r])=>hypot(parked[i][0]-x,parked[i][1]-z)<r))parked.splice(i,1);
+/* one space of each size stays free for the parking test in the missions, with room to drive in: the nearest cars stand some metres further off */for(let i=parked.length-1;i>=0;i--)if([[27.4,155.9,8.2],[12.7,174.3,8.2],[25,175.2,7.4]].some(([x,z,r])=>hypot(parked[i][0]-x,parked[i][1]-z)<r))parked.splice(i,1);
 const FLEET=fleet({std,touch}),LOT=[],lotCars=parkedCars({S,F:FLEET,touch,list:parked.map((p,i)=>{const o=new T.Object3D();tilt(o,p[0],p[1],p[2],gy(p[0],p[1])+.03);o.updateMatrix();const q=abs(sin(p[0]*12.9+p[1]*78.2)*43758.5)%1;const kd=q<.36?'est':q<.63?'hat':q<.94?'suv':'van';LOT.push({i,o,...{est:{hw:.88,hl:2.3},hat:{hw:.86,hl:2.02},suv:{hw:.91,hl:2.29},van:{hw:.96,hl:2.57}}[kd],x:p[0],z:p[1],h:p[2],y:gy(p[0],p[1]),home:p,vx:0,vz:0,w:0,on:false,away:0,m:{est:1,hat:.85,suv:1.25,van:1.6}[kd],r:{est:.88,hat:.86,suv:.92,van:.96}[kd],L:{est:1.4,hat:1.15,suv:1.4,van:1.65}[kd],s:[0,1,2,3].map(()=>({pk:1}))});return{m:o.matrix,col:C(pick(cols)),kind:kd}})});
 flat(stall.mesh(),white);
 // moving
@@ -486,7 +486,7 @@ let ICAP=[];
 /* the shops from Handelsbanken to ICA stand on paving that reaches the street: no lawn in front of them. And the corner between ICA and Systembolaget is built up */
 {const W=[[-.27,230.4],[4,226],[4,224],[15.5,207.5],[22.25,197.5],[26.75,190.75],[54.25,173.75],[82,208.75]],mk=(x,z,v)=>{const i=floor((z-Z0)/gs)*gw+floor((x-X0)/gs);if(!(grid[i]&(v==130?16:240)))grid[i]=v;return grid[i]};
 /* how far the paving reaches from each spot along the walls: to the street, or to the paving that is there already */
-const out=(x,z,nx,nz)=>{let o=.8;for(;o<11&&!(cell(x+nx*o,z+nz*o)&80);o+=.2);ICAP.push([x,z,nx,nz,o-.1])};let was=null;
+const out=(x,z,nx,nz)=>{let o=.8;const stop=z>217?16:80;for(;o<11&&!(cell(x+nx*o,z+nz*o)&stop);o+=.2);ICAP.push([x,z,nx,nz,o-.1])};let was=null;
 for(let i=1;i<W.length;i++){const[a,b]=W[i-1],[c,d]=W[i],l=hypot(c-a,d-b),nx=(d-b)/l,nz=-(c-a)/l,h=atan2(nx,nz);if(was!=null){let t=h-was;t-=round(t/6.2832)*6.2832;const n=max(1,round(abs(t)/.14));for(let k=1;k<n;k++)out(a,b,sin(was+t*k/n),cos(was+t*k/n))}was=h;const n=round(l);for(let k=0;k<=n;k++)out(a+(c-a)*k/n,b+(d-b)*k/n,nx,nz)}
 for(let r=0;r<3;r++){const D=ICAP.map(q=>q[4]);ICAP.forEach((q,i)=>{if(i&&i<D.length-1)q[4]=min(D[i]+.25,(D[i-1]+2*D[i]+D[i+1])/4)})}
 for(let i=1;i<W.length;i++){const[a,b]=W[i-1],[c,d]=W[i],l=hypot(c-a,d-b),nx=(d-b)/l,nz=-(c-a)/l;for(let s=-.6;s<l+.6;s+=gs/2)for(let o=.1;o<13;o+=gs/2){const x=a+(c-a)*s/l+nx*o,z=b+(d-b)*s/l+nz*o;if(mk(x,z,66)&16)break}
