@@ -35,7 +35,7 @@ vec3 H=normalize(V+sun);float sp=pow(max(dot(H,n),0.),420.)*2.6+pow(max(dot(H,n)
 /* light dancing on the gravel: brighter lines where the waves gather it */
 float c1=1.-abs(vn(r1*q*3.3+vec2(now*.5,-now*.6))*2.-1.),c2=1.-abs(vn(r2*q*4.1+vec2(-now*.4,now*.5)+8.)*2.-1.),ca=pow(c1*c2,3.)*smoothstep(.0,.1,dp)*smoothstep(.5,.15,dp);c+=sunC*ca*.022/max(al,.35);
 /* white water: threads along the current where it is steep or shallow, and a thin edge along the bank */
-float f1=mix(tear(qa,1.),tear(qb,1.),k),f2=mix(tear(qa,2.6),tear(qb,2.6),k),fo=smoothstep(.60-.10*rif,.80-.08*rif,f1*.65+f2*.38)*smoothstep(.25,.95,rif)*smoothstep(-.01,.05,dp);
+float f1=mix(tear(qa,1.),tear(qb,1.),k),f2=mix(tear(qa,2.6),tear(qb,2.6),k),fo=smoothstep(.64-.08*rif,.90-.08*rif,f1*.65+f2*.38)*smoothstep(.25,.95,rif)*smoothstep(-.01,.05,dp);
 /* where it goes over the edge it is all white */
 fo=max(fo,smoothstep(.9,1.7,s.w)*smoothstep(.10,.55,f1*.7+f2*.45)*smoothstep(-.01,.06,dp));fo=max(fo,smoothstep(.05,.012,dp)*smoothstep(-.01,.008,dp)*smoothstep(.42,.75,f2)*.5);c=mix(c,amb*vec3(.80,.86,.86),fo*.75);al=max(al,fo*.75);
 al*=smoothstep(-.012,.03,dp);${FOG}c=mix(c,fogC,fg);gl_FragColor=vec4(c,al);
