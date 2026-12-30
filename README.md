@@ -96,7 +96,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |
 | `js/walk.js`, `js/folk.js`, `js/party.js` | Walking, cats, people and playing together |
 | `js/map.js` | The big map with all the stars that are left |
-| `js/jet.js`, `js/ocean.js`, `js/cliffs.js`, `js/fall.js`, `js/wade.js` | Wading, jet ski, the open sea with waves and wake, cliffs and the waterfall |
+| `js/jet.js`, `js/ocean.js`, `js/cliffs.js`, `js/fall.js`, `js/brook.js`, `js/wade.js` | Brooks, wading, jet ski, the open sea with waves and wake, cliffs and the waterfall |
 | `js/trail.js` | Arrows on the water that show the way in the sea slalom |
 | `js/shared.js` | Keeps traffic, broken things and passers-by the same for everyone |
 | `js/records.js` | The table of records and its window |
@@ -117,6 +117,7 @@ python3 tests/test_buttons.py      # every button and key on foot, phone and des
 python3 tests/test_two_players.py  # two players in a simulated room
 python3 tests/test_together.py     # a friend's bus, a pushed parked car, fallen lamps and posters, weather when a friend leaves
 python3 tests/test_traffic.py      # the traffic keeps right and never drives into anything
+python3 tests/test_brook.py        # the brook in Billdals park answers boots, hooves and wheels
 python3 tests/test_online.py       # real browsers through the real relay (needs Node.js)
 python3 tests/test_shared_world.py # two players see the same world
 python3 tests/test_park.py         # Billdals park: streets, paths and edges, driven and ridden

@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { NOISE, SEA } from './ocean.js';
 import { createFall } from './fall.js';
+import { createBrook } from './brook.js';
 import { join } from './street.js';
 const { sin, cos, abs, min, max, hypot, floor, round, sqrt, PI, atan2 } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 const H3 = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -42,7 +43,7 @@ rkW=smoothstep(2.6,.7,p.y+(a.r-.5)*3.);k=mix(k,k*.36,rkW);k=mix(k,vec3(.035,.04,
   return m;
 }
 
-export function createCliffs({ S, std, sun, hemi, skyU, touch, bush, leafM, imp, inst }) {
+export function createCliffs({ S, std, sun, hemi, skyU, skyGL, touch, bush, leafM, imp, inst }) {
   const G = new T.Group(), rock = rockMat(std), C = { G, trees: [] }, near = [], mesh = (g, m = rock) => { const o = new T.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.layers.enable(3); G.add(o); return o; };
   /* walls: a closed line on the water is pulled up into weathered rock */
   const wall = (L, hAt, rows, small) => {
@@ -76,6 +77,18 @@ export function createCliffs({ S, std, sun, hemi, skyU, touch, bush, leafM, imp,
   /* the spout: a tongue of rock that carries the stream out over the hollow */ lump(FX, FALL.top - 5.4, FZ - 11, 8.5, 5.2, 20, 3, 1); CAVES.forEach(([x, r], i) => lump(x, 23 + i * 3, CZ[i] - 6, r + 9, 11, 14, 20 + i, 1));
   { const s = STACKS[2], z1 = face(s[0]) - 4, P = []; for (let t = 0; t <= 1.001; t += 1 / (touch ? 34 : 64)) P.push([s[0] + 3 * sin(t * 3), 19 + 12 * sin(t * PI) ** .8, lerp(s[1] - 4, z1, t)]); const p = [], c = [], ix = [], M = touch ? 18 : 34; P.forEach((q, i) => { const e = 5.2 + 2.6 * abs(i / (P.length - 1) - .5) * 2; for (let j = 0; j < M; j++) { const a = j / M * 2 * PI, x = q[0] + cos(a) * e * 1.25, y = q[1] + sin(a) * e, z = q[2], w = W3(x / 5, y / 4, z / 5), d = (F3(x / 8, y / 8, z / 8, 3) - .5) * 5 - smooth(.5, .12, w) * 1.9; p.push(x + cos(a) * d, y + sin(a) * d, z); const k = clamp(1 - smooth(.5, .12, w) * .5, .4, 1); c.push(k, k, k); } if (i) for (let j = 0; j < M; j++) { const a = (i - 1) * M + j, b = (i - 1) * M + (j + 1) % M; ix.push(a, a + M, b, b, a + M, b + M); } }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); const nr = g.attributes.normal, mid = floor(P.length / 2) * M + floor(M / 4); if (nr.getY(mid) < 0) { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const q = I[i]; I[i] = I[i + 1]; I[i + 1] = q; } g.computeVertexNormals(); } mesh(g); }
 
+  /* where the water comes from: a spring at the head of the hollow. The stream runs down between stones, under the landing deck, along the tongue of rock and over its edge.
+     K: how far from the face of the cliff (z), height of the water, half its width, how far beside the middle */
+  { const K = [[-47.5, 62.55, .5, .6], [-46, 62.5, 1.7, .5], [-43.5, 62.3, 1.8, .3], [-41.5, 61.95, 1.1, .1], [-39, 61.45, 1.2, -.2], [-36, 60.85, 1.3, -.3], [-33, 60.05, 1.4, -.2], [-30, 59.3, 1.5, 0], [-27, 58.95, 1.8, .4], [-22, 58.82, 2.1, .9], [-16, 58.74, 2.2, .9], [-10, 58.66, 2.3, .8], [-4, 58.56, 2.6, .4], [1, 58.42, 3, .1], [4.5, 58.2, 3.4, 0], [7, 57.85, 3.7, 0], [8.6, 57.35, 3.8, 0], [9.9, 56.55, 3.8, 0], [10.9, 55.4, 3.8, 0], [11.7, 53.9, 3.8, 0], [12.4, 52, 3.8, 0]];
+    const at = z => { let i = 1; while (i < K.length - 1 && K[i][0] < z) i++; const a = K[max(0, i - 2)], b = K[i - 1], c = K[i], d = K[min(K.length - 1, i + 1)], t = clamp((z - b[0]) / (c[0] - b[0]), 0, 1); return [1, 2, 3].map(q => { const v = .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t); return clamp(v, min(b[q], c[q]) - .1, max(b[q], c[q]) + .1); }); };
+    const p = [], lv = [], hw = []; for (let z = -47.5; z <= 12.4; z += z > 6 ? .3 : .75) { const [y, w, x] = at(z); p.push([FX + x, FZ + z]); lv.push(y); hw.push(w); }
+    const n = p.length, d = p.map((_, i) => { const a = p[max(0, i - 1)], b = p[min(n - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }), rel = i => p[i][1] - FZ;
+    /* its bed and banks, laid over the rock */
+    { const P_ = [], c = [], ix = [], col = [[-1, 3.6, -3.4], [-1, 2.2, -.5], [-1, 1.25, .3], [-1, .6, .34], [-1, .1, .06], [-.8, 0, -.22], [-.35, 0, -.36], [.35, 0, -.36], [.8, 0, -.22], [1, .1, .06], [1, .6, .34], [1, 1.25, .3], [1, 2.2, -.5], [1, 3.6, -3.4]], C_ = col.length; let rows = 0; for (let i = 0; i < n; i++) { if (rel(i) > 9.2) break; rows++; col.forEach(([m, o, h], k) => { const w = m * hw[i] + Math.sign(m) * o * (1 + .35 * (N3(i * .3, k * .7, 5) - .5)), x = p[i][0] - d[i][1] * w, z = p[i][1] + d[i][0] * w, r = o ? (F3(x / 1.6, 3, z / 1.6, 2) - .5) * .7 * min(1, o * 1.6) : (N3(x * 1.7, 2, z * 1.7) - .5) * .14; P_.push(x, lv[i] + h + r - (o > 3 ? 1.2 : 0), z); const s = o ? .78 + .2 * N3(x, 1, z) : .5; c.push(s, s, s); if (i && k) { const b = i * C_ + k; ix.push(b - C_ - 1, b - 1, b - C_, b - C_, b - 1, b); } }); }
+      /* loose stones, in the water and along it */
+      const ico = new T.IcosahedronGeometry(1, touch ? 1 : 2), q = ico.attributes.position; for (let k = 0; k < (touch ? 34 : 70); k++) { const i = floor(H3(k, 1, 9) * (rows - 6)) + 2, side = H3(k, 2, 9) < .5 ? -1 : 1, inn = H3(k, 3, 9) < .28, r = inn ? .16 + H3(k, 4, 9) * .3 : .25 + H3(k, 4, 9) ** 2 * .75, w = side * (inn ? hw[i] * (.25 + .7 * H3(k, 5, 9)) : hw[i] + .25 + H3(k, 5, 9) * 1.1), x = p[i][0] - d[i][1] * w, z = p[i][1] + d[i][0] * w, y = lv[i] + (inn ? -.1 : .16), b = P_.length / 3; for (let v = 0; v < q.count; v++) { const X = q.getX(v), Y = q.getY(v), Z = q.getZ(v), e = r * (.78 + .5 * F3(X * 1.3 + k, Y * 1.3, Z * 1.3, 2)); P_.push(x + X * e * 1.15, y + Y * e * .8, z + Z * e); c.push(.86, .86, .86); ix.push(b + v); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P_, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); mesh(g); }
+    C.brook = createBrook({ S: { fog: S.fog, add: o => { o.layers.enable(3); G.add(o); } }, line: { p, d, n }, level: i => lv[i], ground: null, stones: [], skyU, skyGL, sun, touch, night: () => skyU.night.value > .6, width: i => hw[i] + .35, deep: (i, w) => .36 * (1 - (abs(w) / (hw[i] + .12)) ** 3) * (rel(i) < -46.5 ? .5 : 1) * smooth(12.4, 11, rel(i)), steep: i => { const z = rel(i), s = (lv[max(0, i - 2)] - lv[min(n - 1, i + 2)]) / max(.1, abs(p[min(n - 1, i + 2)][1] - p[max(0, i - 2)][1])); return max(min(.85, s * 2.4), 1.9 * smooth(5.5, 9, z)); }, rows: 40 }); }
   const W = C.water = createFall({ S, sun, hemi, skyU, touch, at: FALL });
 
   { const { x, z, y, r } = DECK, L = [], b = (w, h, d, X, Y, Z, ry = 0) => new T.BoxGeometry(w, h, d).rotateY(ry).translate(X, Y, Z), tint = i => [0xa5835c, 0x9a7850, 0xb08e66, 0x927049][(i * 7 + (i >> 2)) % 4];
@@ -96,6 +109,6 @@ export function createCliffs({ S, std, sun, hemi, skyU, touch, bush, leafM, imp,
 #include <colorspace_fragment>
 }` })); C.hills.frustumCulled = false; C.hills.renderOrder = -5; G.add(C.hills); }
   S.add(G);
-  C.step = (t, cam) => { W.step(t, cam); C.hills.position.set(cam.position.x, 0, cam.position.z); C.lamp.material.emissiveIntensity = .4 + (skyU.night.value * 3 + .6) * (max(0, sin(t * 1.6)) ** 12) * 3; };
+  C.step = (t, cam) => { W.step(t, cam); C.brook.step(t, cam.position); C.hills.position.set(cam.position.x, 0, cam.position.z); C.lamp.material.emissiveIntensity = .4 + (skyU.night.value * 3 + .6) * (max(0, sin(t * 1.6)) ** 12) * 3; };
   C.stacks = STACKS; return C;
 }

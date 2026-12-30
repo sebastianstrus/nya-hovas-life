@@ -22,7 +22,8 @@ float rope=.5+.5*cos(c.x*1.75+thr*5.),q=1.02-r+(big-.5)*(.24+.30*t)+(mid-.5)*(.6
 f=mid*.36+fin*.34+hair*.30;float d=smoothstep(.0,.55,q+(fin-.5)*(.45+.80*t)+(hair-.5)*.35);
 /* thin stray water beside the leap */
 d=max(d,smoothstep(.56,.74,mid*.6+fin*.4+(1.-smoothstep(.9,1.9,r))*.10)*smoothstep(2.1,1.1,r)*.42*smoothstep(.08,.4,t));
-return d*smoothstep(0.,1.4,H-.2-p.y);}
+/* above, the stream itself bends over the edge (cliffs.js) */
+return d*smoothstep(.7,4.2,H-p.y);}
 float cloud(vec3 p){float y=max(p.y,0.);vec2 c=vec2(p.x,p.z-${F(Math.sqrt(H * .204) * 1.55)});float R=9.+y*.75,g=dot(c,c)/(R*R),b=exp(-g*1.3)*exp(-y/8.5)*(1.-.35*exp(-y*.8));b-=.035;if(b<=0.)return 0.;
 float n=textureLod(nz,vec2(p.x+p.z*.6,p.y*1.15-tm*2.6)/21.,lv).r*.6+textureLod(nz,vec2(p.z-p.x*.45,p.y*1.2-tm*3.6)/9.3,lv).r*.4;
 return b*1.5*smoothstep(.24,.74,n+b*.30);}
@@ -30,7 +31,9 @@ return b*1.5*smoothstep(.24,.74,n+b*.30);}
 vec2 inside(vec3 o,vec3 d,float g){float k=dot(d.xz,d.xz);if(k<1e-4)return vec2(1.,-1.);float t=-dot(o.xz-vec2(0.,3.),d.xz)/k;vec2 q=vec2(1.,-1.);for(int i=0;i<3;i++){float y=clamp(o.y+d.y*max(t,0.),0.,H),a=age(y);vec2 w=girth(clamp(1.-y/H,0.,1.))*g,c=vec2(0.,a*1.55);vec2 O=(o.xz-c)/w,E=d.xz/w;float A_=dot(E,E),B_=dot(O,E),C_=dot(O,O)-1.,D_=B_*B_-A_*C_;t=-B_/A_;q=D_>0.?vec2(t-sqrt(D_)/A_,t+sqrt(D_)/A_):vec2(1.,-1.);}return q;}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec2 slab(vec3 o,vec3 d,vec3 a,vec3 b){vec3 i=1./d,u=(a-o)*i,v=(b-o)*i,m=min(u,v),n=max(u,v);return vec2(max(max(m.x,m.y),max(m.z,0.)),min(min(n.x,n.y),n.z));}
-void main(){vec3 o=cameraPosition-A,d=normalize(w-cameraPosition);d+=vec3(equal(d,vec3(0.)))*1e-5;float D=1e4;if(d.y<0.)D=max((.15-o.y)/d.y,0.);
+void main(){vec3 o=cameraPosition-A,d=normalize(w-cameraPosition);d+=vec3(equal(d,vec3(0.)))*1e-5;
+/* seen from the land the lip of rock stands in the way of what falls behind it */
+if(o.z<-1.&&d.z>0.){vec2 q=slab(o,d,vec3(-6.3,H-9.5,-36.),vec3(6.3,H-.75,-1.9));if(q.y>q.x&&q.y>0.)discard;}float D=1e4;if(d.y<0.)D=max((.15-o.y)/d.y,0.);
 vec2 a=slab(o,d,vec3(-17.,0.,-9.),vec3(17.,H+1.,19.)),el=inside(o,d,1.75),m=slab(o,d,vec3(-27.,-.4,-17.),vec3(27.,27.,31.));a=vec2(max(a.x,el.x),min(a.y,el.y));a.y=min(a.y,D);m.y=min(m.y,D);
 lv=clamp(log2(length(w-cameraPosition)*.012)+.0,0.,2.5);float j=ign(gl_FragCoord.xy),up=smoothstep(-.03,.05,sun.y),mu=dot(d,sun),hg=.25+.75*pow(max(mu,0.),4.)*3.2;vec3 C=vec3(0.);float Tr=1.;vec3 SC=sunC*.318*up;
 /* the cloud in front, the water, the cloud behind */

@@ -3,7 +3,7 @@
 import * as T from 'three';
 const { min, max, abs, hypot, floor } = Math;
 
-export function createBrook({ S, line, level, ground, stones, skyU, skyGL, sun, touch, night, pond }) {
+export function createBrook({ S, line, level, ground, stones, skyU, skyGL, sun, touch, night, pond, width = () => 3.5, steep = null, deep = null, rows = 60 }) {
   const L = line, u = { ...skyU, now: { value: 0 }, sunC: { value: new T.Color() }, amb: { value: new T.Color() }, fogC: { value: S.fog.color }, fogD: { value: 0 } };
   const noise = `float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`;
@@ -36,14 +36,15 @@ vec3 H=normalize(V+sun);float sp=pow(max(dot(H,n),0.),420.)*2.6+pow(max(dot(H,n)
 float c1=1.-abs(vn(r1*q*3.3+vec2(now*.5,-now*.6))*2.-1.),c2=1.-abs(vn(r2*q*4.1+vec2(-now*.4,now*.5)+8.)*2.-1.),ca=pow(c1*c2,3.)*smoothstep(.0,.1,dp)*smoothstep(.5,.15,dp);c+=sunC*ca*.022/max(al,.35);
 /* white water: threads along the current where it is steep or shallow, and a thin edge along the bank */
 float f1=mix(tear(qa,1.),tear(qb,1.),k),f2=mix(tear(qa,2.6),tear(qb,2.6),k),fo=smoothstep(.60-.10*rif,.80-.08*rif,f1*.65+f2*.38)*smoothstep(.25,.95,rif)*smoothstep(-.01,.05,dp);
-fo=max(fo,smoothstep(.05,.012,dp)*smoothstep(-.01,.008,dp)*smoothstep(.42,.75,f2)*.5);c=mix(c,amb*vec3(.80,.86,.86),fo*.75);al=max(al,fo*.75);
+/* where it goes over the edge it is all white */
+fo=max(fo,smoothstep(.9,1.7,s.w)*smoothstep(.10,.55,f1*.7+f2*.45)*smoothstep(-.01,.06,dp));fo=max(fo,smoothstep(.05,.012,dp)*smoothstep(-.01,.008,dp)*smoothstep(.42,.75,f2)*.5);c=mix(c,amb*vec3(.80,.86,.86),fo*.75);al=max(al,fo*.75);
 al*=smoothstep(-.012,.03,dp);${FOG}c=mix(c,fogC,fg);gl_FragColor=vec4(c,al);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }` });
   /* the surface: in pieces of 150 points, so that only what is near is drawn */
-  const M = touch ? 10 : 16, W = 3.5, G = new T.Group(); let s0 = 0; const along = L.p.map((q, i) => i ? s0 += hypot(q[0] - L.p[i - 1][0], q[1] - L.p[i - 1][1]) : 0);
-  const pieces = []; for (let a = 0; a < L.n - 1; a += 60) { const p = [], st = [], run = [], ix = []; for (let i = a; i <= min(L.n - 1, a + 60); i++) { const b = p.length / 3, y = level(i), fall = min(1, max(0, (level(max(0, i - 4)) - level(min(L.n - 1, i + 4))) / 16 * 14)); for (let k = 0; k <= M; k++) { const w = (k / M * 2 - 1) * W, x = L.p[i][0] - L.d[i][1] * w, z = L.p[i][1] + L.d[i][0] * w; p.push(x, y, z); st.push(w, along[i], y - ground(x, z), fall); run.push(L.d[i][0], L.d[i][1]); if (i > a && k) ix.push(b + k - M - 2, b + k - M - 1, b + k - 1, b + k - M - 1, b + k, b + k - 1); } }
+  const M = touch ? 10 : 16, G = new T.Group(); let s0 = 0; const along = L.p.map((q, i) => i ? s0 += hypot(q[0] - L.p[i - 1][0], q[1] - L.p[i - 1][1]) : 0);
+  const pieces = []; for (let a = 0; a < L.n - 1; a += rows) { const p = [], st = [], run = [], ix = []; for (let i = a; i <= min(L.n - 1, a + rows); i++) { const W = width(i), b = p.length / 3, y = level(i), fall = steep ? steep(i) : min(1, max(0, (level(max(0, i - 4)) - level(min(L.n - 1, i + 4))) / 16 * 14)); for (let k = 0; k <= M; k++) { const w = (k / M * 2 - 1) * W, x = L.p[i][0] - L.d[i][1] * w, z = L.p[i][1] + L.d[i][0] * w; p.push(x, y, z); st.push(w, along[i], deep ? deep(i, w) : y - ground(x, z), fall); run.push(L.d[i][0], L.d[i][1]); if (i > a && k) ix.push(b + k - M - 2, b + k - M - 1, b + k - 1, b + k - M - 1, b + k, b + k - 1); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('st', new T.Float32BufferAttribute(st, 4)); g.setAttribute('run', new T.Float32BufferAttribute(run, 2)); g.setIndex(ix); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); m.renderOrder = 0; S.add(m); pieces.push(m); }
   /* and a still pond of the same water */
   if (pond) { const p = [], st = [], run = [], ix = [], R = 12, K = 48; for (let i = 0; i <= R; i++) for (let k = 0; k <= K; k++) { const a = k / K * 2 * Math.PI, r = i / R * (pond.r + .8) * pond.rim(a), x = pond.x + Math.sin(a) * r, z = pond.z + Math.cos(a) * r; p.push(x, pond.y, z); st.push(3.2 + r * .2, z * .5 + x * .3, max(pond.y - ground(x, z), (.8 - r / pond.rim(a) + pond.r) * .1 - .02), 0); run.push(.6, .8); if (i && k) { const b = i * (K + 1) + k; ix.push(b - K - 2, b - K - 1, b - 1, b - K - 1, b, b - 1); } }
