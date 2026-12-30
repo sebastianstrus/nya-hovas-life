@@ -43,7 +43,7 @@ const MOVES = {
   /* at the controls of the helicopter: right hand on the stick between the knees, left hand low on the lever */
   fly: () => { const p = REST(); p[1] = 0; p[6] = .04; p[9] = .03; for (const q of [0, 1]) { p[12 + q * 4] = 1.36; p[13 + q * 4] = .16; p[14 + q * 4] = 1.02; p[15 + q * 4] = .1; } p[20] = .62; p[21] = -.02; p[22] = 1.02; p[24] = .42; p[25] = .1; p[26] = .75; return p; },
   /* on horseback: thighs out round the barrel, lower legs hanging, hands low with the reins */
-  saddle: () => { const p = REST(); p[1] = 0; p[6] = .05; for (const q of [0, 1]) { p[12 + q * 4] = .95; p[13 + q * 4] = .5; p[14 + q * 4] = 1.05; p[15 + q * 4] = .28; p[20 + q * 4] = .42; p[21 + q * 4] = .04; p[22 + q * 4] = 1.0; p[23 + q * 4] = .12; } return p; },
+  saddle: (t, m) => { const p = REST(), f = m?.f || 0; p[1] = f * .35; p[6] = .03 + f * .75; p[9] = -f * .55; for (const q of [0, 1]) { p[12 + q * 4] = .95; p[13 + q * 4] = .5; p[14 + q * 4] = 1.05; p[15 + q * 4] = .28; p[20 + q * 4] = .42; p[21 + q * 4] = .04; p[22 + q * 4] = 1.0; p[23 + q * 4] = .12; } return p; },
   jet: () => { const p = REST(); p[1] = .16; p[6] = .30; p[9] = -.12; for (const q of [0, 1]) { p[12 + q * 4] = 1.38; p[13 + q * 4] = .40; p[14 + q * 4] = 1.72; p[15 + q * 4] = .12; p[20 + q * 4] = 1.36; p[21 + q * 4] = .20; p[22 + q * 4] = .46; } return p; },
 };
 export const MOVE_TIME = { wave: 3, dance: 1e9, cheer: 3, clap: 3, laugh: 3, sit: 1e9, wheel: 1.05, robot: 1e9, five: 1.1, shove: .6, toss: .5, oops: 1.75, ride: 1e9, press: 1e9, bench: 1e9, lift: 1e9, jet: 1e9, fly: 1e9, saddle: 1e9 };

@@ -90,7 +90,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/traffic.js`, `js/cars.js`, `js/bus.js` | Traffic routes and vehicles |
 | `js/breakables.js` | Fences, hedges and signs that can be knocked over |
 | `js/south.js` | South of the main map: Ugglebergsstigen, Billdalsvägen with its crossing, Tuvlyckevägen |
-| `js/park.js`, `js/horse.js` | Billdals park with its streets, paths, brook, manor and stables, and the horses |
+| `js/park.js`, `js/horse.js` | Billdals park with its streets, paths, brook, manor and stables, and the horses (the body in `assets/horse.json` is made by `tools/horse/gen.py`) |
 | `js/lake.js` | Oxsjön: shores, paths, wood, grill place, archery ground |
 | `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
@@ -116,6 +116,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 ```bash
 pip install playwright && playwright install chromium
 python3 tests/test_solid.py        # cars stop at playgrounds, horse obstacles and low walls
+python3 tests/test_horse.py        # gaits, planted hooves, grazing, jumping and the seat of the rider
 python3 tests/test_zoom.py         # a phone never zooms the page, whatever the thumbs do
 python3 tests/test_buttons.py      # every button and key on foot, phone and desktop
 python3 tests/test_two_players.py  # two players in a simulated room
