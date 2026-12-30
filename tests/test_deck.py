@@ -1,0 +1,15 @@
+# terraces and front steps of the houses: a car stops at them, whoever walks gets up the steps and stands on the planks, none hangs in the air
+import harness,sys
+from playwright.sync_api import sync_playwright
+bad=[]
+def ok(n,v,i=''):
+  print('ok  ' if v else 'FAIL',n,i,flush=True);v or bad.append(n)
+with sync_playwright() as p:
+  b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']);x=b.new_context(viewport={'width':900,'height':560});harness.local_three(x);x.route('**/fonts.*/**',lambda r:r.abort());x.add_init_script('window.__still=1');g=x.new_page();g.on('pageerror',lambda e:ok('no script error',False,str(e)))
+  g.goto('http://127.0.0.1:8123/index.html');g.wait_for_function('window.__g',timeout=170000)
+  E=lambda js:g.evaluate('()=>{const g=window.__g,W=g.W,me=W.me,c=g.c,L=g.DK.list,sim=(n,d=1/60)=>{for(let i=0;i<n;i++)g.sim(d)},free=(d,u,v0,v1)=>{for(let v=v0;v<v1;v+=.4)for(const q of[-1,0,1]){const[x,z]=d.at(u+q,v);if(g.cell(x,z)&128)return 0;for(const e of g.hash.get(g.hk(x,z))||[])if(!e.r||Math.hypot(e.x-x,e.z-z)<e.r+1.2){if(e.r)return 0;const ax=e.c-e.a,az=e.d-e.b,t=Math.max(0,Math.min(1,((x-e.a)*ax+(z-e.b)*az)/(ax*ax+az*az||1)));if(Math.hypot(x-e.a-ax*t,z-e.b-az*t)<1.2)return 0}}const a=g.gy(...d.at(u,v0)),b=g.gy(...d.at(u,v1));return Math.abs(a-b)<1.2},near=L.filter(d=>Math.abs(d.x)<450&&Math.abs(d.z)<500);'+js+'}')
+  E("g.SKYW.choose({t:'day',w:'clear'});g.begin('free');sim(4)")
+  r=E("let up=0,road=0;for(const d of L)for(const u of[-d.w/2,0,d.w/2])for(const v of[1,d.d]){const[x,z]=d.at(u,v);if(g.gy(x,z)>d.y+.02)up++;if(g.cell(x,z)&16)road++}return[L.length,up,road]");ok('many terraces, none under the grass or on a street',r[0]>300 and r[1]==0 and r[2]==0,r)
+  r=E("let n=0;const o=[];for(const d of near){if(n>=30)break;const u=-Math.sign(d.su||1)*d.w*.2;if(!free(d,u,d.d+2.4,d.d+8))continue;n++;const a=d.at(u,d.d+7),b=d.at(u,d.d),h=Math.atan2(b[0]-a[0],b[1]-a[1]);Object.assign(c,{x:a[0],z:a[1],h,vx:0,vz:0,vy:0,yr:0});c.y=g.gy(...a);sim(25);Object.assign(c,{x:a[0],z:a[1],h,vx:Math.sin(h)*10,vz:Math.cos(h)*10});let m=99;for(let i=0;i<70;i++){sim(1);m=Math.min(m,(c.x-d.x)*d.nx+(c.z-d.z)*d.nz-d.d)}if(m<1.5)o.push([+d.x.toFixed(0),+d.z.toFixed(0),+m.toFixed(2),d.rail])}return[n,o]");ok('a car stops at every terrace',r[0]>12 and not r[1],r)
+  r=E("g.begin('walk');sim(3);let n=0;const o=[];for(const d of near){if(n>=30)break;if(!d.n||!free(d,d.su,d.d+d.n*.3+1.2,d.d+d.n*.3+3))continue;n++;const a=d.at(d.su,d.d+d.n*.3+1.6);W.leave([a[0],a[1],0]);Object.assign(me,{x:a[0],z:a[1],v:0,air:0,vy:0});me.y=g.height(a[0],a[1],g.gy(...a)+.5);me.h=W.yaw=Math.atan2(-d.nx,-d.nz);g.K.KeyW=1;let top=0;for(let i=0;i<130;i++){sim(1,1/40);const v=(me.x-d.x)*d.nx+(me.z-d.z)*d.nz;if(v<d.d-.4&&Math.abs(me.y-d.y)<.06)top=1}g.K.KeyW=0;if(!top)o.push([+d.x.toFixed(0),+d.z.toFixed(0),d.n,+(me.y-d.y).toFixed(2)])}return[n,o]");ok('one walks up the steps onto the terrace',r[0]>=8 and len(r[1])<=r[0]*.1,r)
+  print(len(bad),'failed');b.close();sys.exit(bool(bad))
