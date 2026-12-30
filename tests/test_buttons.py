@@ -32,22 +32,22 @@ with sync_playwright() as p:
     ok(T+'choices',cnt>60,cnt);T_('surprise','#ed footer button:first-child');sim(2);T_('ready','#ed .go');sim(3);ok(T+'editor closes',ev('return !P.edit&&$("ed").hidden&&W.on'));ok(T+'rude name dropped',ev('return P.name()').lower().find('fuck')<0,ev('return P.name()'));ok(T+'waves',mv()=='wave',mv())
     T_('me','#bme');g.fill('#myname','Alva');T_('ready2','#ed .go');ok(T+'name',ev('return P.name()')=='Alva');ok(T+'saved',ev('return JSON.parse(localStorage.nhMe).n')=='Alva')
     # moves from the panel
-    M=['wave','dance','cheer','clap','laugh','sit','wheel','robot']
+    M=['wave','dance','cheer','clap','laugh','sit','wheel','robot','kiss','pushup']
     for i,m in enumerate(M):
       rest()
       if mob:T_('moves','#wmv');T_('move '+m,'#mv div button:nth-child(%d)'%(i+1))
-      else:g.keyboard.press(str(i+1))
+      else:g.keyboard.press(str((i+1)%10))
       sim(4);ok(T+m,mv()==m,mv());ok(T+'panel closes',ev('return $("mv").hidden'))
       x0=ev('return me.x');sim(40)
       if m=='wheel':ok(T+'cartwheel travels',1.2<abs(ev('return me.x')-x0)+abs(ev('return me.z')-219)<3.4,ev('return [me.x,me.z].join()'))
-      if m in('dance','sit','robot'):ok(T+m+' keeps going',mv()==m,mv());ev('g.K.KeyW=1');sim(8);ev('g.K.KeyW=0');ok(T+m+' stops when walking',mv() is None,mv())
+      if m in('dance','sit','robot','pushup'):ok(T+m+' keeps going',mv()==m,mv());ev('g.K.KeyW=1');sim(8);ev('g.K.KeyW=0');ok(T+m+' stops when walking',mv() is None,mv())
     # friends panel
     rest();T_('friends','#bpal');ok(T+'friends text',len(g.inner_text('.pp:not([hidden])'))>120);c0=ev('return JSON.parse(localStorage.nhMe).p');T_('allow','.pp:not([hidden]) input');ok(T+'push choice saved',ev('return JSON.parse(localStorage.nhMe).p')!=c0);T_('allow','.pp:not([hidden]) input')
     T_('tag','.pp:not([hidden]) .y:text-matches("tag","i")');sim(5);ok(T+'tag starts',ev('return !!P.getTag()&&!$("tagb").hidden'));T_('friends','#bpal');T_('tag stop','.pp:not([hidden]) .y:text-matches("tag","i")');sim(3);ok(T+'tag stops',ev('return !P.getTag()&&$("tagb").hidden'))
     # scooter, jump, call, snowball, push, journal, camera, night, sound, reset, car
-    rest();scoot=lambda:(T_('moves','#wmv'),T_('scoot','#mv div button:nth-child(9)')) if mob else g.keyboard.press('b');scoot();sim(3);ok(T+'scooter',ev('return me.ride'));ev('g.K.KeyW=1;g.K.ShiftLeft=1');sim(45);v=ev('return me.v');ev('g.K.KeyW=g.K.ShiftLeft=0');ok(T+'scooter is fast',v>7,v);scoot();ok(T+'scooter off',ev('return !me.ride'))
+    rest();scoot=lambda:(T_('moves','#wmv'),T_('scoot','#mv div button:nth-child(11)')) if mob else g.keyboard.press('b');scoot();sim(3);ok(T+'scooter',ev('return me.ride'));ev('g.K.KeyW=1;g.K.ShiftLeft=1');sim(45);v=ev('return me.v');ev('g.K.KeyW=g.K.ShiftLeft=0');ok(T+'scooter is fast',v>7,v);scoot();ok(T+'scooter off',ev('return !me.ride'))
     rest();T_('jump','#wjump') if mob else g.keyboard.press('Space');sim(3);ok(T+'jump',ev('return me.air>0'));sim(40);ok(T+'lands',ev('return me.air<=0'))
-    rest();(T_('moves','#wmv'),T_('call','#mv div button:nth-child(10)')) if mob else g.keyboard.press('q');ok(T+'call',ev('return me.wave>1'))
+    rest();(T_('moves','#wmv'),T_('call','#mv div button:nth-child(12)')) if mob else g.keyboard.press('q');ok(T+'call',ev('return me.wave>1'))
     rest();ev('const k=P.kids[0];Object.assign(k,{x:me.x+3.2,z:me.z,y:me.y,go:null,t:9,mv:null,safe:0});W.yaw=me.h=Math.PI/2;W.pitch=.3');T_('snow','#wsnow') if mob else g.keyboard.press('t');time.sleep(.3);sim(20);ok(T+'snowball hits',ev('return P.kids[0].mv&&P.kids[0].mv.k==="laugh"||P.kids[0].back!=null'),ev('return JSON.stringify(P.kids[0].mv)'));sim(50);time.sleep(.35);sim(40)
     rest();ev('const k=P.kids[0];Object.assign(k,{x:me.x+1.1,z:me.z,y:me.y,go:null,t:9,mv:null,safe:0});W.yaw=me.h=Math.PI/2');sim(1);T_('push','#wpush') if mob else g.keyboard.press('x');time.sleep(.25);x0=ev('return P.kids[0].x');sim(20);ok(T+'push',ev('return P.kids[0].mv&&P.kids[0].mv.k')=='oops',ev('return JSON.stringify(P.kids[0].mv)'));ok(T+'pushed away',ev('return P.kids[0].x')>x0+.3)
     sim(60);ev('for(const k of [...W.strays,...W.cats])if(Math.hypot(k.x-me.x,k.z-me.z)<8)k.x+=30;const k=P.kids[0];Object.assign(k,{x:me.x+1.2,z:me.z,go:null,t:9,mv:null})');sim(1);ok(T+'talk offered',ev('return W.find().k')=='kidTalk',ev('return W.find()?.k'));T_('act','#act') if mob else g.keyboard.press('e');sim(3);ok(T+'high five offered',ev('return W.find().k')=='five',ev('return W.find()?.k'));T_('act','#act');sim(3);ok(T+'high five',mv()=='five',mv())
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     ok(T+'nothing counted on the screen','Treats' not in g.inner_text('#where') and 'Stars' not in g.inner_text('#where') and '/10' not in g.inner_text('#where'),g.inner_text('#where'));ok(T+'only a phone has the Moves button',g.is_visible('#wmv')==mob)
     if not mob:
       for q,k in(('j','cats'),('l','rec'),('g','mis')):g.keyboard.press(q);ok(T+'key '+q,ev('return g.MI.isOpen&&document.querySelector("#prog nav [aria-selected=true]").dataset.k')==k)
-      g.keyboard.press('g');ok(T+'G closes',not ev('return g.MI.isOpen'));T_('help','#bhelp');t=g.inner_text('#help');ok(T+'every move has its key',all(w in t for w in('Wave','Dance','Cartwheel','Robot','Scooter')),t);T_('help close','#help header button')
+      g.keyboard.press('g');ok(T+'G closes',not ev('return g.MI.isOpen'));T_('help','#bhelp');t=g.inner_text('#help');ok(T+'every move has its key',all(w in t for w in('Wave','Dance','Cartwheel','Robot','Blow a kiss','Push-ups','Scooter')),t);T_('help close','#help header button')
     ev('me.mv=null;me.ride=false;me.v=0');[(sim(1),ev('g.render()')) for _ in range(14)];ok(T+'the face is on the button',ev('const c=document.querySelector("#bme canvas"),d=c.getContext("2d").getImageData(0,0,88,88).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>200)n++;return !c.classList.contains("no")&&n>1500&&n<7000'))
     pt=ev('return W.pitch');T_('camera','#bcam');ok(T+'camera',ev('return W.pitch')!=pt);T_('sky','#bnight');[(T_('sky '+v,'#skyw [data-v=%s]'%v),sim(2),ok(T+'weather '+v,ev('return g.SKYW.pick.'+('t' if v in('night','day') else 'w'))==v)) for v in('night','day','rain','snow','storm','fog','clear')];T_('sky close','#skyw header button');ok(T+'sky closed',not ev('return g.SKYW.isOpen'));T_('sound','#bsnd');T_('sound','#bsnd');T_('reset','#brst');ok(T+'reset',ev('return isFinite(me.x)'))
     # dance floor, trampoline, football, star
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     if ev('return W.on'):T_('car','#foot');sim(3)
     ok(T+'in the car',not ev('return W.on'));ok(T+'walk buttons gone',not g.is_visible('#pbtn'));T_('out','#foot');sim(3);ok(T+'out again',ev('return W.on'));ok(T+'buttons back',g.is_visible('#pbtn'))
     if not mob:
-      for i,m in enumerate(M):rest();g.keyboard.press(str(i+1));sim(3);ok(T+'key '+m,mv()==m,mv())
+      for i,m in enumerate(M):rest();g.keyboard.press(str((i+1)%10));sim(3);ok(T+'key '+m,mv()==m,mv())
       rest();g.keyboard.press('o');ok(T+'key O',ev('return P.edit'));g.keyboard.press('Escape');ok(T+'Esc closes',not ev('return P.edit'));g.keyboard.press('p');ok(T+'key P',g.is_visible('.pp:not([hidden]) h3'));g.keyboard.press('Escape');ok(T+'Esc closes panel',not g.is_visible('.pp:not([hidden]) h3'))
       g.keyboard.press('o');g.click('#myname');g.keyboard.type('Xtbf');ok(T+'typing stays in the box',ev('return !me.ride&&P.edit&&W.on'));g.keyboard.press('Enter');g.click('#ed .go')
     # overlaps between buttons

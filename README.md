@@ -43,7 +43,7 @@ Then open <http://localhost:8000>. An internet connection is needed, because thr
 | E | | Pet, talk, use |
 | Q / J | | Call the cats / the cats on the page of progress |
 | X / T / B | | Push / snowball / scooter |
-| 1–8 | | Moves |
+| 1–9, 0 | | Moves |
 | P / O | | Friends / my character |
 | H | Horn | |
 | C, N, M | Camera, night, sound | |
