@@ -19,8 +19,8 @@ const CSS = `
 #start.rm :is(#lead,#keys,#fs,#cr,claude-share){display:none}#start.rm h1{font-size:34px;margin-bottom:.45em;opacity:.75}
 #badge{position:absolute;z-index:1;display:flex;align-items:stretch;height:40px;border-radius:20px;background:rgba(15,17,24,.8);overflow:hidden;font-size:17px;white-space:nowrap;pointer-events:auto;text-shadow:none;top:14px;left:50%;transform:translateX(-50%)}
 #badge span{display:flex;align-items:center;gap:8px;padding:0 13px 0 14px}#badge span::before{content:"";width:10px;height:10px;border-radius:50%;background:#58d97a}#badge.of span::before{background:#a7abb4}#badge.pr span::before{background:var(--y)}#badge b{font-weight:700}#badge i{font-style:normal;color:#cfd3db}#badge button{padding:0 15px 0 13px;font-weight:700;background:rgba(255,255,255,.17)}#badge button:hover{background:rgba(255,255,255,.28)}
-@media(max-width:999px){#badge{left:auto;right:120px;transform:none}}
-@media(max-width:700px),(max-height:480px){#badge{right:12px;left:auto;top:272px;height:36px;font-size:16px}#badge span{padding:0 10px 0 12px}#badge button{padding:0 13px 0 11px}}
+@media(max-width:999px){#badge{left:auto;right:110px;transform:none}}
+@media(max-width:700px),(max-height:480px){#badge{right:12px;left:auto;top:198px;height:32px;font-size:15px}#badge span{padding:0 10px 0 12px}#badge button{padding:0 13px 0 11px}}
 @media(max-width:560px){#badge i{display:none}}
 @media(max-width:380px){#badge u{display:none}}#badge u{text-decoration:none}
 @media(max-height:480px){#badge{top:166px;left:14px;right:auto}#go button{min-height:68px!important}#start.rm h1{display:none}#room h2{font-size:26px}#start #room p{margin-bottom:10px}#room .jn{margin-top:12px;padding-top:10px}#room .y,#room .g{min-height:52px}#room .cd{margin:4px 0 8px;padding:8px 8px 8px 16px}#room ol{display:flex;gap:20px;margin-bottom:10px;font-size:17px}#room li{margin:0}}

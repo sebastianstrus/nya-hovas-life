@@ -55,14 +55,14 @@ try:
   D=player('Vera',U);ev(D,'g.begin("walk")');G.append(D);run(10);ok('private games stay private',not pals(D) and not pals(A))
   A.context.close();G.remove(A)
   F=player('Greta',U);ev(F,'g.begin("walk")');G.append(F);run(25);d,f=pals(D),pals(F);ok('without a link everyone meets',len(d)==1==len(f),(d,f));ok('chosen names are shown in public',d and d[0][0]=='Greta' and f[0][0]=='Vera',(d,f));print('    ',d,f);time.sleep(.6);ok('the badge says public','Public' in F.inner_text('#badge') and '2 players' in F.inner_text('#badge'),F.inner_text('#badge'))
-  ev(F,'document.querySelectorAll("#pbtn button")[1].click()');ok('the panel shows my name','Greta' in F.inner_text('.pp:not([hidden])'),F.inner_text('.pp:not([hidden])'));F.screenshot(path=harness.OUT+'/online3.jpg',type='jpeg')
+  ev(F,'document.querySelector("#bpal").click()');ok('the panel shows my name','Greta' in F.inner_text('.pp:not([hidden])'),F.inner_text('.pp:not([hidden])'));F.screenshot(path=harness.OUT+'/online3.jpg',type='jpeg')
   F.click('label:has-text("Play with everyone")');run(15);ok('switching it off leaves the public game',not pals(D) and not pals(F));F.click('label:has-text("Play with everyone")')
   for i in range(12):
     time.sleep(.3);run(8)
     if pals(D) and pals(F):break
   print('     back after',i+1);ok('and on again',len(pals(D))==1==len(pals(F)),(pals(D),pals(F)))
   F.click('.pp:not([hidden]) button:has-text("Copy invite")');time.sleep(.3);ok('copying an invite in public changes nothing','room=' not in F.url and 'room=' not in F.evaluate('navigator.clipboard.readText()'));F.click('.pp:not([hidden]) button:has-text("Private room")');time.sleep(.5);run(20);ok('a private room can be made during the game','room=' in F.url and not pals(D) and not pals(F));G.remove(F);F.context.close()
-  ev(D,'document.querySelectorAll("#pbtn button")[1].click()');ok('panel offers an invitation','Copy invite' in D.inner_text('.pp:not([hidden])'));G.remove(D);D.context.close()
+  ev(D,'document.querySelector("#bpal").click()');ok('panel offers an invitation','Copy invite' in D.inner_text('.pp:not([hidden])'));G.remove(D);D.context.close()
   # misuse
   T=b.new_context().new_page();T.goto('http://127.0.0.1:8123/README.md');T.evaluate(RAW);R='test'+'a'*8
   ok('too big a message ends the connection',T.evaluate("async()=>{const o=await raw('%s',K(1));o.ws.send('x'.repeat(5000));await zz(400);return o.code}"%R)==1009)

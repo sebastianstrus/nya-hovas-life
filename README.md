@@ -41,7 +41,7 @@ Then open <http://localhost:8000>. An internet connection is needed, because thr
 | Shift | | Run |
 | F | Get out | Get in the car |
 | E | | Pet, talk, use |
-| Q / J | | Call the cats / cat journal |
+| Q / J | | Call the cats / the cats on the page of progress |
 | X / T / B | | Push / snowball / scooter |
 | 1–8 | | Moves |
 | P / O | | Friends / my character |
@@ -101,7 +101,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/jet.js`, `js/ocean.js`, `js/cliffs.js`, `js/fall.js`, `js/brook.js`, `js/wade.js` | Brooks, wading, jet ski, the open sea with waves and wake, cliffs and the waterfall |
 | `js/trail.js` | Arrows on the water that show the way in the sea slalom |
 | `js/shared.js` | Keeps traffic, broken things and passers-by the same for everyone |
-| `js/records.js` | The table of records and its window |
+| `js/records.js` | The table of records, shown on the page of progress |
 | `js/online.js` | Rooms, invitation links and the connection to the relay |
 | `js/weather.js` | Sun, seasons, rain, snow and thunder; follows the real weather in Nya Hovås |
 | `js/tiny.js` | Leaves out what is too far away to be seen, or behind a hill |
