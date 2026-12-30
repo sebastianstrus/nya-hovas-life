@@ -41,7 +41,7 @@ try:
   for g in G:ev(g,'g.begin("walk")')
   run(50);r=[ev(g,'const q=W.car;return[q.x,q.z]') for g in G];ok('two who start together do not get their cars in one place',((r[0][0]-r[1][0])**2+(r[0][1]-r[1][1])**2)**.5>4,r);ev(A,'Object.assign(me,{x:-31,z:221,h:1.2,v:0});W.yaw=1.2;W.snap()');ev(B,'Object.assign(me,{x:-29.6,z:221.6,h:-1.9,v:0});W.yaw=-1.9;W.snap()');run(35)
   a,h=pals(A),pals(B);ok('both see each other',len(a)==1==len(h) and a[0][0]=='Hugo' and h[0][0]=='Alva',(a,h));ok('right place',a and abs(a[0][2]+29.6)<.3 and abs(a[0][3]-221.6)<.3,a)
-  time.sleep(.7);r=[g.inner_text('#badge') for g in G];ok('the badge names the room and counts',all(code in t and '2 players' in t and 'Copy invite' in t for t in r),r);ev(A,'g.render()');A.screenshot(path=harness.OUT+'/online2.jpg',type='jpeg')
+  time.sleep(.7);r=[g.text_content('#badge') for g in G];ok('the badge names the room and counts',all(code in t and '2 players' in t and 'Copy invite' in t for t in r),r);ev(A,'g.render()');A.screenshot(path=harness.OUT+'/online2.jpg',type='jpeg')
   ev(A,'const o=[...P.pals.values()][0];me.h=Math.atan2(o.x-me.x,o.z-me.z);P.shove()');time.sleep(.3);run(14);ok('push arrives',ev(B,'return me.mv&&me.mv.k')=='oops');run(70)
   ev(B,'P.move("dance")');run(14);ok('dance arrives',pals(A)[0][4]=='dance');ev(A,'P.tag()');run(10);ok('tag game shared',ev(B,'return !!P.getTag()'))
   C=player('Olle',U);C.click('#priv');C.fill('#code',code.lower());C.click('#room form button');G.append(C);ev(C,'g.begin("walk")');run(20);ok('a third player sees both',sorted(x[0] for x in pals(C))==['Alva','Hugo'],pals(C));ok('nobody replays old pushes',ev(C,'return me.mv&&me.mv.k')!='oops')
@@ -54,7 +54,7 @@ try:
   B.context.close();G.remove(B) # four games at once are too much for a small computer
   D=player('Vera',U);ev(D,'g.begin("walk")');G.append(D);run(10);ok('private games stay private',not pals(D) and not pals(A))
   A.context.close();G.remove(A)
-  F=player('Greta',U);ev(F,'g.begin("walk")');G.append(F);run(25);d,f=pals(D),pals(F);ok('without a link everyone meets',len(d)==1==len(f),(d,f));ok('chosen names are shown in public',d and d[0][0]=='Greta' and f[0][0]=='Vera',(d,f));print('    ',d,f);time.sleep(.6);ok('the badge says public','Public' in F.inner_text('#badge') and '2 players' in F.inner_text('#badge'),F.inner_text('#badge'))
+  F=player('Greta',U);ev(F,'g.begin("walk")');G.append(F);run(25);d,f=pals(D),pals(F);ok('without a link everyone meets',len(d)==1==len(f),(d,f));ok('chosen names are shown in public',d and d[0][0]=='Greta' and f[0][0]=='Vera',(d,f));print('    ',d,f);time.sleep(.6);ok('the badge says public','Public' in F.text_content('#badge') and '2 players' in F.text_content('#badge'),F.text_content('#badge'))
   ev(F,'document.querySelector("#bpal").click()');ok('the panel shows my name','Greta' in F.inner_text('.pp:not([hidden])'),F.inner_text('.pp:not([hidden])'));F.screenshot(path=harness.OUT+'/online3.jpg',type='jpeg')
   F.click('label:has-text("Play with everyone")');run(15);ok('switching it off leaves the public game',not pals(D) and not pals(F));F.click('label:has-text("Play with everyone")')
   for i in range(12):
