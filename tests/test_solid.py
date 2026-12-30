@@ -14,8 +14,12 @@ with sync_playwright() as p:
   for n,a,q in T:
     r=E(f"return[car({a[0]},{a[1]},{q[0]},{q[1]},8),car({a[0]},{a[1]},{q[0]},{q[1]},17)]");ok('a car stops at '+n,max(r)<-.5,r)
   r=E("return[car(-92,351,-90.2,345.6,9),car(-80,356,-77.6,350.8,9)]");ok('and at the low wall by the cycle path',max(r)<0,r)
-  r=E("return[E.JUMPS.filter(j=>j.walls).map(j=>j.walls.every(e=>e.y1<0))]");ok('no invisible walls without the horse mission',all(r[0]),r)
-  r=E("MI.start('horse');sim(3);return E.JUMPS.filter(j=>j.walls).map(j=>{const s=Math.sin(j.a),k=Math.cos(j.a);return[j.k,car(j.x-s*8,j.z-k*8,j.x,j.z,8),car(j.x+s*8,j.z+k*8,j.x,j.z,16)]})");ok('a car stops at every obstacle of the ride',len(r)==5 and all(max(q[1:])<-.5 for q in r),r)
+  FE="return E.JUMPS.filter(j=>j.walls).map(j=>{const s=Math.sin(j.a),k=Math.cos(j.a);const a=car(j.x-s*8,j.z-k*8,j.x,j.z,8),b=car(j.x+s*8,j.z+k*8,j.x,j.z,16);return[j.k,j.g.visible,a,b]})"
+  r=E(FE);ok('a car stops at every obstacle of the ride, without any mission',len(r)==5 and all(q[1] is True and max(q[2:])<-.5 for q in r),r)
+  r=E("MI.start('horse');sim(3);"+FE);ok('and during the ride',len(r)==5 and all(q[1] is True and max(q[2:])<-.5 for q in r),r)
+  r=E("MI.stop();sim(3);const o=[];g.S.traverse(m=>{if(typeof m.visible!='boolean')o.push(m.name||m.type)});return o");ok('nothing is shown by mistake',not r,r)
+  R="const Y=g.PK.RAIL,t=Y.at(0);"
+  r=E("return[car(-442.4-6,2191.3-6,-442.4,2191.3,8)]");ok('and at the water trough by the stables',r[0]<-.5,r)
   r=E("return E.JUMPS.filter(j=>j.k==='pole').map(j=>{const s=Math.sin(j.a),k=Math.cos(j.a);car(j.x-s*7,j.z-k*7,j.x,j.z,8);return j.f>0})");ok('and takes the poles in the ring down',all(r),r)
   r=E("g.begin('walk');sim(3);MI.start('horse');sim(3);const j=E.JUMPS.find(j=>j.k==='wall'),s=Math.sin(j.a),k=Math.cos(j.a);const a=walk(j.x-s*4,j.z-k*4,j.x,j.z);E.ride(1);const b=walk(j.x-s*4,j.z-k*4,j.x,j.z);E.ride(0);MI.stop();sim(3);return[a,b]");ok('on foot one stops at the stone wall, a horse gets past it',r[0]<0 and r[1]>1,r)
   r=E("return[walk(-375,1786,-375,1791),walk(-367.5,1803,-367.5,1797),walk(-381,1799,-374.5,1799)]");ok('children still get between the swings, under the tower and into the sand',min(r)>-.2,r)
