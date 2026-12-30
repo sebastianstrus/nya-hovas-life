@@ -13,6 +13,7 @@ A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Dr
 - **On foot:** walk, run, jump and dance, talk to neighbours and bring ten lost cats home
 - **Your own character:** name, hair, clothes, accessories and the colour of your car
 - **Billdals park:** Billdalsvägen leads south to the park with its avenue, brook, playground, manor and riding stables, where you can ride
+- **Oxsjön:** the lake in the wood to the east, at its real place, height and shape: a path all the way round, a tarn, a footbridge, jetties, a grill place in the north and an archery ground on the east side. Walk there from the car park on Hovås Oxsjöväg
 - **Missions:** more than twenty, from hot pizzas and a lost dog to a bus that needs fuel, a forest fire for the helicopter and a rocket that runs on maths
 - **Playing together:** tag, football, snowballs and high fives with everyone online or just your friends (see [Multiplayer](#multiplayer))
 - **English and Swedish**, switched on the start screen
@@ -90,7 +91,8 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/breakables.js` | Fences, hedges and signs that can be knocked over |
 | `js/south.js` | South of the main map: Ugglebergsstigen, Billdalsvägen with its crossing, Tuvlyckevägen |
 | `js/park.js`, `js/horse.js` | Billdals park with its streets, paths, brook, manor and stables, and the horses |
-| `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
+| `js/lake.js` | Oxsjön: shores, paths, wood, grill place, archery ground |
+| `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |
@@ -121,6 +123,8 @@ python3 tests/test_brook.py        # the brook in Billdals park answers boots, h
 python3 tests/test_online.py       # real browsers through the real relay (needs Node.js)
 python3 tests/test_shared_world.py # two players see the same world
 python3 tests/test_park.py         # Billdals park: streets, paths and edges, driven and ridden
+python3 tests/test_lake.py         # Oxsjön: walked all the way round, waded, driven, and where it meets the old map
+python3 tests/test_outdoor.py      # the two missions there: sausages and archery
 python3 tests/test_errands.py      # the seven missions from the ride to the maths rocket, and greetings by time of day
 python3 tests/test_ears_air.py     # cat ears for all to see, helicopters that cannot fly through each other
 python3 tests/test_cat_hunt.py     # finds all ten cats, then looks for gaps in walls

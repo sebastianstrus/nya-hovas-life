@@ -6,10 +6,11 @@ import { join } from './street.js';
 import { stride, seat, COATS } from './horse.js';
 import { hello } from './weather.js';
 import { FIRES, POND, YARD } from './park.js';
+import { createOutdoor, OT } from './outdoor.js';
 const { sin, cos, abs, min, max, hypot, atan2, floor, round, PI, random } = Math, TAU = PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => atan2(sin(a), cos(a)), pickOf = L => L[floor(random() * L.length)], mixUp = L => [...L].sort(() => random() - .5);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 
-export const ERR = ['horse', 'bus', 'paper', 'fire', 'flower', 'duck', 'quiz'];
+export const ERR = ['horse', 'bus', 'paper', 'fire', 'flower', 'duck', 'quiz', 'grill', 'bow'];
 export const ET = {
   en: { n: { horse: 'A ride in the park', bus: 'The thirsty bus', paper: 'Extra, extra!', fire: 'Fire from above', flower: 'Flowers to order', duck: 'Hungry ducks', quiz: 'The maths rocket' },
     how: { horse: 'Stina at the stables in Billdals park has a horse that longs for a walk.', bus: 'Berra by his bus near the petrol station is almost out of fuel.', paper: 'Bosse outside Systembolaget has five newspapers left to sell.', fire: 'Fire officer Mona at the helipad needs a pilot with a steady hand.', flower: 'Karl on the plaza wants flowers for somebody special.', duck: 'Ellen on the shore at Stora Amundön has a bag of oats for the ducks.', quiz: 'Majken in the courtyard of Noblaskolan has a rocket that runs on right answers.' },
@@ -33,6 +34,8 @@ export const ET = {
     fl: { shop: 'Gå till Billdals Blommor', look: 'Titta på blommorna', q: 'Din bukett', n: ['röda rosor', 'gula tulpaner', 'vita prästkragar', 'blåklint', 'rosa pioner'], one: ['röd ros', 'gul tulpan', 'vit prästkrage', 'blåklint', 'rosa pion'], and: 'och', note: 'Titta på lappen', noteOff: 'Göm lappen', clear: 'Börja om', buy: 'Köp', wrong: 'Är du säker? Titta på lappen en gång till.', right: 'Vilken vacker bukett! Lycka till!', to: a => `Ta blommorna till Maja, ${a}`, give: 'Ge blommorna till', maja: 'Till mig? Från Karl? Hälsa honom ja!', florist: 'Flora', hi: 'Välkommen! Vilka blommor vill du ha?' },
     du: { go: 'Gå ner till stranden', toss: 'Kasta havre', land: 'Vänta, änderna kommer', dry: 'För långt från vattnet. Gå ner till stranden', eat: 'Kasta havre till änderna', full: n => `${n} av 6 är mätta`, quack: 'Kvack!', yum: 'Mums-kvack!', thanks: 'Sex glada änder! De kommer att minnas dig.', shy: 'Två av dem är blyga. Spring inte när de är nära' },
     qz: { go: 'Spring till rätt svar', wait: 'Kliv av plattorna', near: ['Nästan!', 'Inte riktigt!', 'Så nära!'], good: ['Rätt!', 'Toppen!', 'Strålande!', 'Ja!'], n: 'Backa! 3… 2… 1…', fly: 'Vi lyfter!', fuel: 'Raketbränsle' } } };
+
+for (const l in OT) { const { n, how, pize, say, ...o } = OT[l]; Object.assign(ET[l].n, n); Object.assign(ET[l].how, how); Object.assign(ET[l].pize, pize); Object.assign(ET[l].say, say); Object.assign(ET[l], o); }
 
 /* ten kinds of questions, easier for a child than for a grown-up. Each gives the text and the right answer; the wrong answers lie close to it */
 const n_ = (a, b) => a + floor(random() * (b - a + 1)), hm = m => `${floor(m / 60) % 24}:${String(m % 60).padStart(2, '0')}`;
@@ -211,5 +214,5 @@ export function createErrands(K) {
     burn(dt, !off && id === 'fire' && hypot(cam.position.x - FIRES[0][0], cam.position.z - FIRES[0][1]) < 2600); bucket.visible = rope.visible = hook.visible = id === 'fire' && H.on && !H.out && !H.landed && H.agl > 3.1; if (!bucket.visible) bk.on = false; else { swing(dt, q); wat.visible = q.w > 0 || q.f > .3; wat.position.y = -.02 - (q.w ? (3 - q.w) * .14 : (1 - q.f) * .4); if (q.d > 0) { q.d -= dt; for (let i = 0; i < 4; i++) puff(bk.x + (random() - .5) * 1.1, bk.y - 3, bk.z + (random() - .5) * 1.1, (random() - .5) * 3, -7, (random() - .5) * 3, 1.5, .5, 9, [.72, .85, .92], .75, 1.1); if (random() < .3) noise(900, .8, .16, .3); } }
     if (X.back > 0 && (X.back -= dt) <= 0) { X.back = 0; rocket.position.set(ROCKET.x, YT, ROCKET.z); jet.visible = jet2.visible = false; } const qn = !off && hypot(cam.position.x + 40, cam.position.z + 10) < 170; rocket.visible = qn && !(X.back > 0); if (!q?.up) { rocket.position.set(ROCKET.x, YT, ROCKET.z); jet.visible = jet2.visible = false; } dots.forEach((d, i) => d.material.color.setHex(id === 'quiz' && i < q.n ? 0x5fe07a : 0x3a3d42)); board.m.visible = id === 'quiz' && qn; tiles.forEach((t, i) => { const on = id === 'quiz' && qn && !q.up; t.pad.visible = t.sg.visible = on; if (!on) return; t.fl -= t.fl * min(1, dt * 2); t.m.emissiveIntensity = .25 + (q.on === i ? .9 * min(1, q.hold / .75) : 0) + abs(t.fl) * .8; t.m.emissive.setHex(t.fl < -.1 ? 0xff2010 : TC[i]); t.sg.quaternion.copy(cam.quaternion); t.sg.position.y = YT + 1.5 + .06 * sin(T0 * 2 + i); });
     X.busy = n; HO.flush(); return n; };
-  X.G = G; return X;
+  X.G = G; X.open = () => !!paneAt; createOutdoor({ X, S, std, touch, W, F, cam, M, env, height, say, tone, chime, burst, bubble, puff, man, face, show, win, who, e_, put, mat, noise, open_, shut, el, fgeo, fmat }); return X;
 }
