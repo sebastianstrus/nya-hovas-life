@@ -2,7 +2,7 @@
    Drag to move it, wheel, pinch or the buttons to zoom. The world itself is painted by the same code as the little round map. */
 const { sin, cos, abs, min, max, hypot, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const TX = { en: { t: 'Map', close: 'Close', me: 'Where I am', all: 'Whole map', stars: (n, m) => `${n} of ${m} stars found`, how: 'Stars are picked up on foot.', done: 'You have found every star!', l: ['You', 'Star', 'Car', 'Jet ski', 'Helicopter', 'Poster: a cat is missing', 'Mission'], pad: 'Helipad', fall: 'The waterfall', in: 'Zoom in', out: 'Zoom out' }, sv: { t: 'Karta', close: 'Stäng', me: 'Var jag är', all: 'Hela kartan', stars: (n, m) => `${n} av ${m} stjärnor hittade`, how: 'Stjärnor plockas till fots.', done: 'Du har hittat alla stjärnor!', l: ['Du', 'Stjärna', 'Bil', 'Vattenskoter', 'Helikopter', 'Affisch: en katt saknas', 'Uppdrag'], pad: 'Helikopterplatta', fall: 'Vattenfallet', in: 'Zooma in', out: 'Zooma ut' } };
-const BOX = [-2700, -1060, 690, 2340];
+const BOX = [-2700, -1060, 1500, 2340];
 
 export function createMap({ lang, paint, where, stars, extra, names, onOpen, leaf, jobs }) {
   const el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t != null) e.textContent = t; return e; }, T_ = () => TX[lang()];
