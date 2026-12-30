@@ -3,7 +3,7 @@
 import * as T from 'three';
 const { min, max, abs, hypot, floor } = Math;
 
-export function createBrook({ S, line, level, ground, stones, skyU, skyGL, sun, touch, night }) {
+export function createBrook({ S, line, level, ground, stones, skyU, skyGL, sun, touch, night, pond }) {
   const L = line, u = { ...skyU, now: { value: 0 }, sunC: { value: new T.Color() }, amb: { value: new T.Color() }, fogC: { value: S.fog.color }, fogD: { value: 0 } };
   const noise = `float hh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`;
@@ -45,6 +45,9 @@ al*=smoothstep(-.012,.03,dp);${FOG}c=mix(c,fogC,fg);gl_FragColor=vec4(c,al);
   const M = touch ? 10 : 16, W = 3.5, G = new T.Group(); let s0 = 0; const along = L.p.map((q, i) => i ? s0 += hypot(q[0] - L.p[i - 1][0], q[1] - L.p[i - 1][1]) : 0);
   const pieces = []; for (let a = 0; a < L.n - 1; a += 60) { const p = [], st = [], run = [], ix = []; for (let i = a; i <= min(L.n - 1, a + 60); i++) { const b = p.length / 3, y = level(i), fall = min(1, max(0, (level(max(0, i - 4)) - level(min(L.n - 1, i + 4))) / 16 * 14)); for (let k = 0; k <= M; k++) { const w = (k / M * 2 - 1) * W, x = L.p[i][0] - L.d[i][1] * w, z = L.p[i][1] + L.d[i][0] * w; p.push(x, y, z); st.push(w, along[i], y - ground(x, z), fall); run.push(L.d[i][0], L.d[i][1]); if (i > a && k) ix.push(b + k - M - 2, b + k - M - 1, b + k - 1, b + k - M - 1, b + k, b + k - 1); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('st', new T.Float32BufferAttribute(st, 4)); g.setAttribute('run', new T.Float32BufferAttribute(run, 2)); g.setIndex(ix); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); m.renderOrder = 0; S.add(m); pieces.push(m); }
+  /* and a still pond of the same water */
+  if (pond) { const p = [], st = [], run = [], ix = [], R = 12, K = 48; for (let i = 0; i <= R; i++) for (let k = 0; k <= K; k++) { const a = k / K * 2 * Math.PI, r = i / R * (pond.r + .8) * pond.rim(a), x = pond.x + Math.sin(a) * r, z = pond.z + Math.cos(a) * r; p.push(x, pond.y, z); st.push(3.2 + r * .2, z * .5 + x * .3, max(pond.y - ground(x, z), (.8 - r / pond.rim(a) + pond.r) * .1 - .02), 0); run.push(.6, .8); if (i && k) { const b = i * (K + 1) + k; ix.push(b - K - 2, b - K - 1, b - 1, b - K - 1, b, b - 1); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('st', new T.Float32BufferAttribute(st, 4)); g.setAttribute('run', new T.Float32BufferAttribute(run, 2)); g.setIndex(ix); g.computeBoundingSphere(); const m = new T.Mesh(g, mat); S.add(m); pieces.push(m); }
   /* the water piles up in front of a stone, runs white round it and leaves a tail behind it */
   const fg = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), fm = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: u,
     vertexShader: 'varying vec2 p;varying float id;varying vec3 w;void main(){p=position.xz*vec2(2.1,3.4)+vec2(0.,1.6);id=float(gl_InstanceID);vec4 q=instanceMatrix*vec4(p.x,0.,p.y,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
