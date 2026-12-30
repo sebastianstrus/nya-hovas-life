@@ -57,7 +57,7 @@ Everyone who opens the game meets the others who are playing, up to 12 in one ga
 
 Players in one game share one world: the same cars and buses, the same passers-by, and a fence somebody knocks over is down for everyone. Things nobody is near are mended after three minutes. Day and night follow the sun over Nya Hovås; playing alone, you switch them yourself. The cats you look for and the stars you collect are your own.
 
-To play in private, press **Invite friends** and send the link: it holds a random room code, and only people with the link can join. There is no chat and no account, and nothing about a room is stored.
+The start page has two ways in: **Play** is the public game with everyone, and **Private room** makes a room with a code of six characters. **Copy invite** copies a link that holds the code; a friend can open the link or type the code. Only people with the code can join, and a badge at the top of the game says where you are: *Public* or *Room: ABC123*. There is no chat and no account, and nothing about a room is stored.
 
 Light, season and weather follow Nya Hovås. The server asks [Open-Meteo](https://open-meteo.com/) (CC BY 4.0), or [MET Norway](https://api.met.no/) (CC BY 4.0) when that one refuses, every ten minutes. How cloudy it is comes from what is seen at the airfield Säve (METAR from [NOAA](https://aviationweather.gov/)), so players' browsers never contact it themselves. Players on their own can also choose time and weather.
 
@@ -76,11 +76,11 @@ On a Mac you can double-click `server/deploy.command` instead: it does all of th
 
 The relay also counts visits. The page `/stats` at the relay's address shows how many play now, today and this week, at which hours and for how long. It opens with a password that `deploy.command` asks for (by hand: `npx wrangler secret put STATS_KEY`). It holds only sums, no names or addresses.
 
-Put the address that `deploy` prints into `ROOM_SERVER` in `js/online.js`, starting with `wss://` instead of `https://`. While it is empty, the game is single player and hides the invitation button. Pages that may connect are listed in `ALLOWED_ORIGINS` in `server/wrangler.jsonc`.
+Put the address that `deploy` prints into `ROOM_SERVER` in `js/online.js`, starting with `wss://` instead of `https://`. While it is empty, the game is single player and hides private rooms. Pages that may connect are listed in `ALLOWED_ORIGINS` in `server/wrangler.jsonc`.
 
 To try it on your own computer, run `npm run dev` in `server/`, serve the game on port 8000 and open <http://localhost:8000/?server=ws://localhost:8787>.
 
-The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) uses the room built into that platform instead, for signed-in players the owner has invited.
+The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) uses the room built into that platform instead, for signed-in players the owner has invited. Private rooms work there too: players only see those with the same code.
 
 ## Code
 
@@ -118,6 +118,7 @@ pip install playwright && playwright install chromium
 python3 tests/test_solid.py        # cars stop at playgrounds, horse obstacles and low walls
 python3 tests/test_horse.py        # gaits, planted hooves, grazing, jumping and the seat of the rider
 python3 tests/test_deck.py         # terraces and front steps: cars stop, walkers go up
+python3 tests/test_rooms.py        # private rooms inside claude.ai, the start page and the badge
 python3 tests/test_zoom.py         # a phone never zooms the page, whatever the thumbs do
 python3 tests/test_buttons.py      # every button and key on foot, phone and desktop
 python3 tests/test_two_players.py  # two players in a simulated room

@@ -27,9 +27,11 @@ try:
     x.add_init_script("window.__still=1;window.__pals=1;window.__ed=0;if(!localStorage.nhMe)localStorage.nhMe=JSON.stringify({n:'%s',p:1,g:0,a:0,sk:1,h:0,hc:1,gl:0,t:2,tc:%d,b:0,bc:6,sc:9,ht:0,hh:0,bk:1,kc:5})"%(n,len(n)%9))
     g=x.new_page();g.on('pageerror',lambda e:print('note: the graphics process of the test browser was lost') if "reading 'trim'" in str(e) else ok('no script error',False,str(e)));g.goto(url);g.wait_for_function('window.__g',timeout=170000);return g
   U=f'http://127.0.0.1:8123/index.html?server=ws://127.0.0.1:{PORT}'
-  A=player('Alva',U);ok('invite button shown',A.is_visible('#invite button'));A.screenshot(path=harness.OUT+'/online1.jpg',type='jpeg');ok('no room before inviting','room=' not in A.url)
-  A.click('#invite button');A.wait_for_timeout(600);link=A.evaluate('navigator.clipboard.readText()');ok('link copied',link==A.url and 'room=' in link,link);print('    ',A.inner_text('#invite span'))
-  B=player('Hugo',link);G=[A,B]
+  A=player('Alva',U);ok('two ways to play',A.is_visible('#walk') and A.is_visible('#priv') and 'everyone' in A.inner_text('#walk'),A.inner_text('#home'));A.screenshot(path=harness.OUT+'/online1.jpg',type='jpeg');ok('no room before one is made','room=' not in A.url)
+  A.click('#priv');ok('looking at private rooms makes none','room=' not in A.url and A.is_visible('#code'));A.fill('#code','xy');A.click('#room form button');ok('a wrong code is explained','6 letters' in A.inner_text('#room') and 'room=' not in A.url)
+  A.click('#room .y');code=A.inner_text('#room .cd b');ok('a short code is shown',len(code)==6 and code.isalnum() and code==code.upper() and A.url.endswith('room='+code),(code,A.url));A.click('#room .cd button');A.wait_for_timeout(300);link=A.evaluate('navigator.clipboard.readText()');ok('the invite is copied',link==A.url and 'Copied' in A.inner_text('#room .cd button'),link)
+  A.click('#room .bk');ok('leaving goes back to the public game','room=' not in A.url and A.is_visible('#walk'));A.click('#priv');A.fill('#code',link);A.click('#room form button');ok('a pasted link leads to its room',A.inner_text('#room .cd b')==code)
+  B=player('Hugo',link);ok('who opens an invite sees the room',B.inner_text('#room .cd b')==code and 'invited' in B.inner_text('#room'),B.inner_text('#start'));G=[A,B]
   def ev(g,js):return g.evaluate('()=>{const g=window.__g,W=g.W,P=W.P,me=W.me;%s}'%js)
   def run(n=20):
     for i in range(n):
@@ -39,10 +41,10 @@ try:
   for g in G:ev(g,'g.begin("walk")')
   run(8);ev(A,'Object.assign(me,{x:-31,z:221,h:1.2,v:0});W.yaw=1.2;W.snap()');ev(B,'Object.assign(me,{x:-29.6,z:221.6,h:-1.9,v:0});W.yaw=-1.9;W.snap()');run(35)
   a,h=pals(A),pals(B);ok('both see each other',len(a)==1==len(h) and a[0][0]=='Hugo' and h[0][0]=='Alva',(a,h));ok('right place',a and abs(a[0][2]+29.6)<.3 and abs(a[0][3]-221.6)<.3,a)
-  ev(A,'g.render()');A.screenshot(path=harness.OUT+'/online2.jpg',type='jpeg')
+  time.sleep(.7);r=[g.inner_text('#badge') for g in G];ok('the badge names the room and counts',all(code in t and '2 players' in t and 'Copy invite' in t for t in r),r);ev(A,'g.render()');A.screenshot(path=harness.OUT+'/online2.jpg',type='jpeg')
   ev(A,'const o=[...P.pals.values()][0];me.h=Math.atan2(o.x-me.x,o.z-me.z);P.shove()');time.sleep(.3);run(14);ok('push arrives',ev(B,'return me.mv&&me.mv.k')=='oops');run(70)
   ev(B,'P.move("dance")');run(14);ok('dance arrives',pals(A)[0][4]=='dance');ev(A,'P.tag()');run(10);ok('tag game shared',ev(B,'return !!P.getTag()'))
-  C=player('Olle',link);G.append(C);ev(C,'g.begin("walk")');run(20);ok('a third player sees both',sorted(x[0] for x in pals(C))==['Alva','Hugo'],pals(C));ok('nobody replays old pushes',ev(C,'return me.mv&&me.mv.k')!='oops')
+  C=player('Olle',U);C.click('#priv');C.fill('#code',code.lower());C.click('#room form button');G.append(C);ev(C,'g.begin("walk")');run(20);ok('a third player sees both',sorted(x[0] for x in pals(C))==['Alva','Hugo'],pals(C));ok('nobody replays old pushes',ev(C,'return me.mv&&me.mv.k')!='oops')
   C.context.close();G.remove(C);time.sleep(.4);run(5);ok('leaving is noticed',[x[0] for x in pals(A)]==['Hugo'],pals(A))
   n=ev(B,'const e=g.BR.items.find(e=>!e.hit&&e.kind=="hedge")||g.BR.items[9];g.BR.hit(e.id,9,2,e.c[0],e.c[2]);return e.id');run(15);ok('what one breaks falls for the other',ev(A,'return g.BR.items[%d].hit'%n)==1)
   run(60);d=sorted(((p[0]-q[0])**2+(p[1]-q[1])**2)**.5 for p,q in zip(ev(A,'return g.traffic.map(t=>[t.x,t.z])'),ev(B,'return g.traffic.map(t=>[t.x,t.z])')));ok('the same traffic',d[30]<5,d[-12:]);ok('exactly one leads',ev(A,'return g.SW.host')!=ev(B,'return g.SW.host'))
@@ -52,11 +54,15 @@ try:
   B.context.close();G.remove(B) # four games at once are too much for a small computer
   D=player('Vera',U);ev(D,'g.begin("walk")');G.append(D);run(10);ok('private games stay private',not pals(D) and not pals(A))
   A.context.close();G.remove(A)
-  F=player('Greta',U);ev(F,'g.begin("walk")');G.append(F);run(25);d,f=pals(D),pals(F);ok('without a link everyone meets',len(d)==1==len(f),(d,f));ok('chosen names are shown in public',d and d[0][0]=='Greta' and f[0][0]=='Vera',(d,f));print('    ',d,f)
+  F=player('Greta',U);ev(F,'g.begin("walk")');G.append(F);run(25);d,f=pals(D),pals(F);ok('without a link everyone meets',len(d)==1==len(f),(d,f));ok('chosen names are shown in public',d and d[0][0]=='Greta' and f[0][0]=='Vera',(d,f));print('    ',d,f);time.sleep(.6);ok('the badge says public','Public' in F.inner_text('#badge') and '2 players' in F.inner_text('#badge'),F.inner_text('#badge'))
   ev(F,'document.querySelectorAll("#pbtn button")[1].click()');ok('the panel shows my name','Greta' in F.inner_text('.pp:not([hidden])'),F.inner_text('.pp:not([hidden])'));F.screenshot(path=harness.OUT+'/online3.jpg',type='jpeg')
-  F.click('text=Play with everyone');run(15);ok('switching it off leaves the public game',not pals(D) and not pals(F));F.click('text=Play with everyone');time.sleep(.4);run(20);ok('and on again',len(pals(D))==1==len(pals(F)),(pals(D),pals(F)))
-  F.click('.pp:not([hidden]) button:has-text("Invite friends")');time.sleep(.5);run(20);ok('inviting moves to a private game','room=' in F.url and not pals(D) and not pals(F));G.remove(F);F.context.close()
-  ev(D,'document.querySelectorAll("#pbtn button")[1].click()');ok('panel offers an invitation','Invite friends' in D.inner_text('.pp:not([hidden])'));G.remove(D);D.context.close()
+  F.click('label:has-text("Play with everyone")');run(15);ok('switching it off leaves the public game',not pals(D) and not pals(F));F.click('label:has-text("Play with everyone")')
+  for i in range(12):
+    time.sleep(.3);run(8)
+    if pals(D) and pals(F):break
+  print('     back after',i+1);ok('and on again',len(pals(D))==1==len(pals(F)),(pals(D),pals(F)))
+  F.click('.pp:not([hidden]) button:has-text("Copy invite")');time.sleep(.3);ok('copying an invite in public changes nothing','room=' not in F.url and 'room=' not in F.evaluate('navigator.clipboard.readText()'));F.click('.pp:not([hidden]) button:has-text("Private room")');time.sleep(.5);run(20);ok('a private room can be made during the game','room=' in F.url and not pals(D) and not pals(F));G.remove(F);F.context.close()
+  ev(D,'document.querySelectorAll("#pbtn button")[1].click()');ok('panel offers an invitation','Copy invite' in D.inner_text('.pp:not([hidden])'));G.remove(D);D.context.close()
   # misuse
   T=b.new_context().new_page();T.goto('http://127.0.0.1:8123/README.md');T.evaluate(RAW);R='test'+'a'*8
   ok('too big a message ends the connection',T.evaluate("async()=>{const o=await raw('%s',K(1));o.ws.send('x'.repeat(5000));await zz(400);return o.code}"%R)==1009)
