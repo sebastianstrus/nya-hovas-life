@@ -115,6 +115,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 
 ```bash
 pip install playwright && playwright install chromium
+python3 tests/test_zoom.py         # a phone never zooms the page, whatever the thumbs do
 python3 tests/test_buttons.py      # every button and key on foot, phone and desktop
 python3 tests/test_two_players.py  # two players in a simulated room
 python3 tests/test_together.py     # a friend's bus, a pushed parked car, fallen lamps and posters, weather when a friend leaves
