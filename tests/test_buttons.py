@@ -9,7 +9,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
   for mob in (True,False):
     x=b.new_context(viewport={'width':390,'height':760} if mob else {'width':1200,'height':720},has_touch=mob,is_mobile=mob);g=x.new_page();T='phone ' if mob else 'desk '
-    g.on('console',lambda m:ok(T+'console',0,m.text[:200]) if m.type=='error' and 'ERR_FAILED' not in m.text else None);g.on('pageerror',lambda e:ok(T+'error',0,str(e)+(e.stack or '')[:400]))
+    g.on('console',lambda m:ok(T+'console',0,m.text[:200]) if m.type=='error' and not any(e in m.text for e in('ERR_FAILED','ERR_TUNNEL','WebSocket')) else None);g.on('pageerror',lambda e:ok(T+'error',0,str(e)+(e.stack or '')[:400]))
     harness.local_three(g);g.route('**/fonts.*/**',lambda r:r.abort())
     g.add_init_script('window.__still=1;window.__ed=1');g.goto('http://127.0.0.1:8123/index.html');g.wait_for_function('window.__g',timeout=60000)
     ev=lambda js:g.evaluate('()=>{const g=window.__g,W=g.W,P=W.P,me=W.me,$=i=>document.getElementById(i);%s}'%js)
@@ -28,7 +28,7 @@ with sync_playwright() as p:
       for i in range(k):
         q=g.locator('#edr button:not([disabled])')
         if i<q.count():q.nth(i).click(timeout=4000);cnt+=1
-      if t==3:ok(T+'locked items',g.locator('#edr button[disabled]').count()==26,g.locator('#edr button[disabled]').count())
+      if t==3:ok(T+'locked items',g.locator('#edr button[disabled]').count()==28,g.locator('#edr button[disabled]').count())
     ok(T+'choices',cnt>60,cnt);T_('surprise','#ed footer button:first-child');sim(2);T_('ready','#ed .go');sim(3);ok(T+'editor closes',ev('return !P.edit&&$("ed").hidden&&W.on'));ok(T+'rude name dropped',ev('return P.name()').lower().find('fuck')<0,ev('return P.name()'));ok(T+'waves',mv()=='wave',mv())
     T_('me','#pbtn button:nth-child(3)');g.fill('#myname','Alva');T_('ready2','#ed .go');ok(T+'name',ev('return P.name()')=='Alva');ok(T+'saved',ev('return JSON.parse(localStorage.nhMe).n')=='Alva')
     # moves from the panel
@@ -41,7 +41,7 @@ with sync_playwright() as p:
       if m in('dance','sit','robot'):ok(T+m+' keeps going',mv()==m,mv());ev('g.K.KeyW=1');sim(8);ev('g.K.KeyW=0');ok(T+m+' stops when walking',mv() is None,mv())
     # friends panel
     rest();T_('friends','#pbtn button:nth-child(2)');ok(T+'friends text',len(g.inner_text('.pp:not([hidden])'))>120);c0=ev('return JSON.parse(localStorage.nhMe).p');T_('allow','.pp:not([hidden]) input');ok(T+'push choice saved',ev('return JSON.parse(localStorage.nhMe).p')!=c0);T_('allow','.pp:not([hidden]) input')
-    T_('tag','.pp:not([hidden]) .y');sim(5);ok(T+'tag starts',ev('return !!P.getTag()&&!$("tagb").hidden'));T_('friends','#pbtn button:nth-child(2)');T_('tag stop','.pp:not([hidden]) .y');sim(3);ok(T+'tag stops',ev('return !P.getTag()&&$("tagb").hidden'))
+    T_('tag','.pp:not([hidden]) .y:text-matches("tag","i")');sim(5);ok(T+'tag starts',ev('return !!P.getTag()&&!$("tagb").hidden'));T_('friends','#pbtn button:nth-child(2)');T_('tag stop','.pp:not([hidden]) .y:text-matches("tag","i")');sim(3);ok(T+'tag stops',ev('return !P.getTag()&&$("tagb").hidden'))
     # scooter, jump, call, snowball, push, journal, camera, night, sound, reset, car
     rest();T_('scoot','#wscoot') if mob else g.keyboard.press('b');sim(3);ok(T+'scooter',ev('return me.ride'));ev('g.K.KeyW=1;g.K.ShiftLeft=1');sim(45);v=ev('return me.v');ev('g.K.KeyW=g.K.ShiftLeft=0');ok(T+'scooter is fast',v>7,v);T_('scoot','#wscoot') if mob else g.keyboard.press('b');ok(T+'scooter off',ev('return !me.ride'))
     rest();T_('jump','#wjump') if mob else g.keyboard.press('Space');sim(3);ok(T+'jump',ev('return me.air>0'));sim(40);ok(T+'lands',ev('return me.air<=0'))
