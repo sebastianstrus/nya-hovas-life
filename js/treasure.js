@@ -32,7 +32,7 @@ export const N = 7, NEAR = 12, SIGN = 12, FALLS = 17, PLACES = [
   [14, 706.5, 'Two yellow circles, a striped wind sock, and a view of everything.', 'Två gula cirklar, en randig vindstrut och utsikt över allt.', 48.5],
   [-29.5, 434.5, 'The smallest children on the hill of Berguven play here.', 'Här leker de minsta barnen uppe på Berguven.'],
   /* far away: 17 is always one of the seven */
-  [DECK.x, DECK.z + 9.6, 'High above the falling water. Only a bird or a pilot gets here.', 'Högt ovanför det fallande vattnet. Hit kommer bara en fågel eller en pilot.', DECK.y, 1],
+  [DECK.x, DECK.z + 6.2, 'High above the falling water. Only a bird or a pilot gets here.', 'Högt ovanför det fallande vattnet. Hit kommer bara en fågel eller en pilot.', DECK.y, 1],
   [-2066, 47, 'A small boat broke on this lonely rock, west of the marina.', 'En liten båt gick sönder på den här ensamma klippan, väster om marinan.', 0, 1],
   [-2352, -459, 'A red and white tower stands alone in the sea and blinks at night.', 'Ett rött och vitt torn står ensamt i havet och blinkar på natten.', 0, 1],
   [-2764, -803, 'Grass on top of the great stone gate, with the sea on three sides.', 'Gräs ovanpå den stora stenporten, med hav på tre sidor.', 0, 1],

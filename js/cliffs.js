@@ -17,8 +17,8 @@ const face = x => { let a = -760, b = -1100; for (let i = 0; i < 80; i++) { cons
 const FZ = face(FX), CZ = CAVES.map(([x]) => face(x));
 /* where the water leaves the rock, how high up, and how far out it lands */
 export const FALL = { x: FX, z: FZ + 11, top: 58, land: FZ + 16.5 };
-/* a round timber deck on the spout, wide enough for a helicopter, with a balcony right above the falling water */
-export const DECK = { x: FX - .5, z: FZ - 6.5, y: 60, r: 7.6, out: 11.5 };
+/* a round timber deck in the green hollow behind the waterfall, wide enough for a helicopter; the fall itself is left alone */
+export const DECK = { x: FX - .5, z: FZ - 35, y: 62.8, r: 7.6 };
 const land = (x, z) => { let d = base(x, z); if (d < 60) { const wob = (N3(x / 9, 1.7, z / 9) - .5) * 5; d = max(d, 19 + wob - hypot((x - FX) / 1.7, z - FZ + 5)); { const t = clamp((FX - x) / 78, -.8, 1), w = 14 - 12 * t * t; if (abs(x - FX) < 78) d = max(d, min(w + wob * .5 - abs(z - FZ - 9 - 7 * max(0, t)), 14)); } CAVES.forEach(([cx, r], i) => { d = max(d, r + wob - hypot(x - cx, (z - CZ[i] + 3) * .72)); }); } return d; };
 const stackR = (s, a) => s[2] * (.78 + .5 * F3(cos(a) * 1.3 + s[0], s[1], sin(a) * 1.3, 3));
 export const field = (x, z) => { let d = land(x, z); for (const s of STACKS) { const r = hypot(x - s[0], z - s[1]); if (r < s[2] * 1.3 + 40) d = min(d, r - stackR(s, atan2(x - s[0], z - s[1]))); } return d; };
@@ -67,7 +67,7 @@ export function createCliffs({ S, std, sun, hemi, skyU, touch, bush, leafM, imp,
       const g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.Float32BufferAttribute(p2, 3)); g2.setAttribute('color', new T.Float32BufferAttribute(c2, 3)); g2.setIndex(x2); g2.computeVertexNormals(); const m2 = mesh(g2, std({ color: 0x2d3d1c, vertexColors: true, roughness: 1 })); m2.castShadow = false;
       for (let i = 0; i < (touch ? 260 : 900); i++) { const x = X0 + rd(i, 41) * 1480, z = Z0 + rd(i, 42) * 900; if (land(x, z) > -46 || N3(x / 70, 3, z / 70) < .42) continue; P.push([x, hill(x, z) - .5, z, .7 + rd(i, 43) * .7, rd(i, 44), floor(rd(i, 45) * 3)]); } }
     for (let i = 0; i < (touch ? 30 : 74); i++) { const e = i % 2 ? 1 : -1, q = rd(i, 22), f = rd(i, 21); if (i % 3) B.push([FX + e * (5.4 + 3.2 * q), FALL.top - 1.6 + rd(i, 23) * 1.8, FZ - 22 + 29 * f, .9 + rd(i, 24) * 1.3, rd(i, 25)]); else B.push([FX + e * (6.2 + 1.6 * q), FALL.top - 4.4 + rd(i, 23) * 2, FZ - 18 + 24 * f, .7 + rd(i, 24) * .8, rd(i, 25)]); }
-    for (let i = B.length - 1; i >= 0; i--) if (hypot(B[i][0] - DECK.x, B[i][2] - DECK.z) < DECK.r + 2.4 || abs(B[i][0] - DECK.x) < 3.4 && B[i][2] > DECK.z && B[i][2] < DECK.z + DECK.out + 2) B.splice(i, 1); // room for the deck
+    for (const L of [B, P]) for (let i = L.length - 1; i >= 0; i--) if (hypot(L[i][0] - DECK.x, L[i][2] - DECK.z) < DECK.r + 3) L.splice(i, 1); // room for the deck
     const sets = new Map(); for (const b of B) { const k2 = floor(b[0] / 260); (sets.get(k2) || sets.set(k2, []).get(k2)).push(b); } for (const q of sets.values()) { const m = inst(bush, leafM, q, (b, o) => { o.position.set(b[0], b[1], b[2]); o.rotation.y = b[4] * 6.3; o.scale.set(b[3], b[3] * .8, b[3]); return new T.Color(.95 + b[4] * .5, 1, .55); }); m.layers.enable(3); G.add(m); }
     [0, 1, 3].forEach((kind, t) => { const q = P.filter(b => b[5] === t); if (!q.length || !imp) return; const m = new T.InstancedMesh(imp.geos[kind], imp.mat, q.length), M = new T.Matrix4(), S3 = new T.Vector3(), Qn = new T.Quaternion(); q.forEach((b, i) => { m.setMatrixAt(i, M.compose(new T.Vector3(b[0], b[1], b[2]), Qn, S3.setScalar(b[3]))); m.setColorAt(i, new T.Color(.8 + b[4] * .3, .95, .75)); }); m.computeBoundingSphere(); m.castShadow = true; m.layers.enable(3); G.add(m); }); }
   for (const s of STACKS) { const n = round(s[2] * 2 * PI / (touch ? 2 : 1.15)), L = []; for (let i = 0; i < n; i++) { const a = -i / n * 2 * PI, r = stackR(s, a); L.push([s[0] + sin(a) * r, s[1] + cos(a) * r]); } mesh(wall(L, () => s[3], s[3] < 6 ? 9 : round(s[3] / (touch ? 1.8 : 1.05)), s[2])); }
@@ -78,12 +78,11 @@ export function createCliffs({ S, std, sun, hemi, skyU, touch, bush, leafM, imp,
 
   const W = C.water = createFall({ S, sun, hemi, skyU, touch, at: FALL });
 
-  { const { x, z, y, r, out } = DECK, L = [], b = (w, h, d, X, Y, Z, ry = 0) => new T.BoxGeometry(w, h, d).rotateY(ry).translate(X, Y, Z), tint = i => [0xa5835c, 0x9a7850, 0xb08e66, 0x927049][(i * 7 + (i >> 2)) % 4];
-    let i = 0; for (let u = -r + .15; u < r; u += .3, i++) { const h = sqrt(max(0, r * r - u * u)); if (h > .3) L.push([b(.285, .12, h * 2, u, -.06, 0), tint(i)]); } for (let v = 5.6; v < out; v += .3, i++) L.push([b(3.6, .12, .285, 0, -.05, v), tint(i)]); for (const s of [-1, 1]) for (const u of [-4.6, 0, 4.6]) L.push([b(.24, .3, 2 * sqrt(r * r - 22), u, -.27, 0), 0x6b4f33]); for (const u of [-1.5, 1.5]) L.push([b(.2, .3, out - 2, u, -.26, out / 2 + 1.2), 0x6b4f33]);
+  { const { x, z, y, r } = DECK, L = [], b = (w, h, d, X, Y, Z, ry = 0) => new T.BoxGeometry(w, h, d).rotateY(ry).translate(X, Y, Z), tint = i => [0xa5835c, 0x9a7850, 0xb08e66, 0x927049][(i * 7 + (i >> 2)) % 4];
+    let i = 0; for (let u = -r + .15; u < r; u += .3, i++) { const h = sqrt(max(0, r * r - u * u)); if (h > .3) L.push([b(.285, .12, h * 2, u, -.06, 0), tint(i)]); } for (const s of [-1, 1]) for (const u of [-4.6, 0, 4.6]) L.push([b(.24, .3, 2 * sqrt(r * r - 22), u, -.27, 0), 0x6b4f33]);
     for (let k = 0; k < 10; k++) { const a = k / 10 * 2 * PI + .3; L.push([new T.CylinderGeometry(.13, .15, 5, 10).translate(sin(a) * (r - .7), -2.6, cos(a) * (r - .7)), 0x5f4630]); }
-    /* the landing mark, an edge one can see from the air, the rail of the balcony */
+    /* the landing mark, an edge one can see from the air */
     L.push([new T.RingGeometry(4.6, 4.95, 56).rotateX(-PI / 2).translate(0, .015, 0), 0xf4f1e6], [b(.42, .02, 3, -.95, .01, 0), 0xf4f1e6], [b(.42, .02, 3, .95, .01, 0), 0xf4f1e6], [b(1.6, .02, .42, 0, .01, 0), 0xf4f1e6], [new T.TorusGeometry(r - .02, .07, 6, 72).rotateX(PI / 2).translate(0, 0, 0), 0xe8b820]);
-    for (const s of [-1, 1]) { for (let v = 7.7; v <= out; v += 1.25) L.push([b(.09, 1.1, .09, s * 1.74, .55, v), 0x7a5c3c]); for (const h of [.55, 1.08]) L.push([b(.07, .07, out - 7.6, s * 1.74, h, (out + 7.6) / 2), 0x8d6d48]); } for (const u of [-.87, 0, .87]) L.push([b(.09, 1.1, .09, u, .55, out), 0x7a5c3c]); for (const h of [.55, 1.08]) L.push([b(3.56, .07, .07, 0, h, out), 0x8d6d48]);
     const g = join(L).translate(x, y, z), m = new T.Mesh(g, std({ vertexColors: true, roughness: .85, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true; m.layers.enable(3); G.add(m);
     const lm = std({ color: 0xffe9b8, emissive: 0xffd27a, emissiveIntensity: 1.6 }), bulbs = new T.InstancedMesh(new T.SphereGeometry(.11, 10, 8), lm, 12), M = new T.Matrix4(); for (let k = 0; k < 12; k++) { const a = (k + .5) / 12 * 2 * PI; bulbs.setMatrixAt(k, M.makeTranslation(x + sin(a) * (r - .25), y + .08, z + cos(a) * (r - .25))); } bulbs.computeBoundingSphere(); G.add(bulbs); }
 
