@@ -20,9 +20,10 @@ const CSS = `
 #badge{position:absolute;z-index:1;display:flex;align-items:stretch;height:40px;border-radius:20px;background:rgba(15,17,24,.8);overflow:hidden;font-size:17px;white-space:nowrap;pointer-events:auto;text-shadow:none;top:14px;left:50%;transform:translateX(-50%)}
 #badge span{display:flex;align-items:center;gap:8px;padding:0 13px 0 14px}#badge span::before{content:"";width:10px;height:10px;border-radius:50%;background:#58d97a}#badge.of span::before{background:#a7abb4}#badge.pr span::before{background:var(--y)}#badge b{font-weight:700}#badge i{font-style:normal;color:#cfd3db}#badge button{padding:0 15px 0 13px;font-weight:700;background:rgba(255,255,255,.17)}#badge button:hover{background:rgba(255,255,255,.28)}
 @media(max-width:999px){#badge{left:auto;right:120px;transform:none}}
-@media(max-width:700px),(max-height:480px){#badge{right:auto;left:14px;top:150px;height:36px;font-size:16px}#badge span{padding:0 10px 0 12px}#badge button{padding:0 13px 0 11px}}
+@media(max-width:700px),(max-height:480px){#badge{right:12px;left:auto;top:272px;height:36px;font-size:16px}#badge span{padding:0 10px 0 12px}#badge button{padding:0 13px 0 11px}}
 @media(max-width:560px){#badge i{display:none}}
-@media(max-height:480px){#badge{top:166px}#go button{min-height:68px!important}#start.rm h1{display:none}#room h2{font-size:26px}#start #room p{margin-bottom:10px}#room .jn{margin-top:12px;padding-top:10px}#room .y,#room .g{min-height:52px}#room .cd{margin:4px 0 8px;padding:8px 8px 8px 16px}#room ol{display:flex;gap:20px;margin-bottom:10px;font-size:17px}#room li{margin:0}}
+@media(max-width:380px){#badge u{display:none}}#badge u{text-decoration:none}
+@media(max-height:480px){#badge{top:166px;left:14px;right:auto}#go button{min-height:68px!important}#start.rm h1{display:none}#room h2{font-size:26px}#start #room p{margin-bottom:10px}#room .jn{margin-top:12px;padding-top:10px}#room .y,#room .g{min-height:52px}#room .cd{margin:4px 0 8px;padding:8px 8px 8px 16px}#room ol{display:flex;gap:20px;margin-bottom:10px;font-size:17px}#room li{margin:0}}
 @media(max-width:420px){#go{grid-template-columns:1fr}#go button{min-height:72px}#room .cd{flex-wrap:wrap}#room .cd button{width:100%}}`;
 
 export function createRooms({ lang, net, play }) {
@@ -45,7 +46,7 @@ export function createRooms({ lang, net, play }) {
   function paint() { const some = meets(); if (!some) view = false; two($('walk'), t('play'), t(!some ? 'solo' : inPublic() || inRoom() ? 'playS' : 'solo')); two($('priv'), t('priv'), t('privS')); $('priv').hidden = !some; $('go').classList.toggle('one', !some); const v = ready && view; $('start').classList.toggle('rm', v); home.hidden = !ready || v; box.hidden = !v; if (v) drawRoom(); seen = ''; tick(); }
   /* the badge of the game: public or the code of the room, how many are here, and the invitation */
   const tick = () => { const some = meets(), n = net() || {}, r = inRoom(), k = JSON.stringify([some, r, roomCode(), inPublic(), n.linked, n.full, n.n, lang()]); if (k === seen) return; seen = k; badge.hidden = !some; if (!some) return; const on = !!n.linked, pub = inPublic(); badge.className = !on ? 'of' : r ? 'pr' : '';
-    const s = el('span'); s.append(el('b', '', r ? `${t('room')}: ${roomCode()}` : t(pub ? 'pub' : 'alone'))); if (r || pub) s.append(el('i', '', n.full ? t('full') : !on ? t('off') : n.n ? t('n')(n.n + 1) : t('only'))); const b = copier(btn('', t('copy'))), f = b.onclick; b.onclick = async () => { const q = await f(); if (q !== true) prompt(t('tip'), q); b.blur(); }; badge.replaceChildren(s, b); };
+    const s = el('span'); const b0 = el('b'); if (r) b0.append(el('u', '', t('room') + ': '), roomCode()); else b0.textContent = t(pub ? 'pub' : 'alone'); s.append(b0); if (r || pub) s.append(el('i', '', n.full ? t('full') : !on ? t('off') : n.n ? t('n')(n.n + 1) : t('only'))); const b = copier(btn('', t('copy'))), f = b.onclick; b.onclick = async () => { const q = await f(); if (q !== true) prompt(t('tip'), q); b.blur(); }; badge.replaceChildren(s, b); };
   $('priv').onclick = () => { view = true; err = false; paint(); box.querySelector('.y')?.focus({ preventScroll: true }); }; onRoom(() => { view = view || inRoom(); if (!inRoom()) mine = false; paint(); }); setInterval(tick, 500);
   return { paint, ready() { ready = true; paint(); } };
 }

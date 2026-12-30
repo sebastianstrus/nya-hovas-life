@@ -39,7 +39,7 @@ try:
       time.sleep(.012)
   def pals(g):return ev(g,'return [...P.pals.values()].map(p=>[p.n,p.m,p.x,p.z,p.mv&&p.mv.k])')
   for g in G:ev(g,'g.begin("walk")')
-  run(8);ev(A,'Object.assign(me,{x:-31,z:221,h:1.2,v:0});W.yaw=1.2;W.snap()');ev(B,'Object.assign(me,{x:-29.6,z:221.6,h:-1.9,v:0});W.yaw=-1.9;W.snap()');run(35)
+  run(50);r=[ev(g,'const q=W.car;return[q.x,q.z]') for g in G];ok('two who start together do not get their cars in one place',((r[0][0]-r[1][0])**2+(r[0][1]-r[1][1])**2)**.5>4,r);ev(A,'Object.assign(me,{x:-31,z:221,h:1.2,v:0});W.yaw=1.2;W.snap()');ev(B,'Object.assign(me,{x:-29.6,z:221.6,h:-1.9,v:0});W.yaw=-1.9;W.snap()');run(35)
   a,h=pals(A),pals(B);ok('both see each other',len(a)==1==len(h) and a[0][0]=='Hugo' and h[0][0]=='Alva',(a,h));ok('right place',a and abs(a[0][2]+29.6)<.3 and abs(a[0][3]-221.6)<.3,a)
   time.sleep(.7);r=[g.inner_text('#badge') for g in G];ok('the badge names the room and counts',all(code in t and '2 players' in t and 'Copy invite' in t for t in r),r);ev(A,'g.render()');A.screenshot(path=harness.OUT+'/online2.jpg',type='jpeg')
   ev(A,'const o=[...P.pals.values()][0];me.h=Math.atan2(o.x-me.x,o.z-me.z);P.shove()');time.sleep(.3);run(14);ok('push arrives',ev(B,'return me.mv&&me.mv.k')=='oops');run(70)
