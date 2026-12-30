@@ -116,6 +116,7 @@ pip install playwright && playwright install chromium
 python3 tests/test_buttons.py      # every button and key on foot, phone and desktop
 python3 tests/test_two_players.py  # two players in a simulated room
 python3 tests/test_together.py     # a friend's bus, a pushed parked car, fallen lamps and posters, weather when a friend leaves
+python3 tests/test_traffic.py      # the traffic keeps right and never drives into anything
 python3 tests/test_online.py       # real browsers through the real relay (needs Node.js)
 python3 tests/test_shared_world.py # two players see the same world
 python3 tests/test_park.py         # Billdals park: streets, paths and edges, driven and ridden

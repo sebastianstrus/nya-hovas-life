@@ -15,7 +15,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c, LOT, lotSet }) {
   const awake = (p, k) => clock - max(p[k] ?? -9, p.since ?? -9) < 3;
   let host = true, lead = null;
 
-  TF.env.others = () => { const L = LOT.filter(p => p.moved && p.shift); return P ? [...pals().values(), ...L] : L; }; // cars brake for everybody, on foot or driving, and for parked cars that were pushed into the road
+  TF.env.others = () => { const L = LOT.filter(p => p.moved && p.shift); if (!P) return L; for (const p of pals().values()) if (p.m === 'w') L.push({ x: p.x, y: p.y, z: p.z, h: p.h, walk: 1 }); for (const o of P.autos()) { o.y ??= W.floor(o.x, o.z); L.push(o); } if (W.car && W.parked()) L.push({ x: W.car.x, y: W.car.y, z: W.car.z, h: W.car.h, bus: W.bus }); return L; }; // cars brake for everybody, on foot or driving, for every player's parked car, and for parked cars that were pushed into the road
 
   /* ---- breaking and mending ---- */
   const isDown = id => id >= LAMP ? !!lamps[id - LAMP]?.t : !!BR.items[id]?.hit, exists = id => Number.isInteger(id) && id >= 0 && (id >= LAMP ? id - LAMP < lamps.length : id < BR.items.length);
