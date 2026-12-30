@@ -101,6 +101,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/jet.js`, `js/ocean.js`, `js/cliffs.js`, `js/fall.js`, `js/brook.js`, `js/wade.js` | Brooks, wading, jet ski, the open sea with waves and wake, cliffs and the waterfall |
 | `js/trail.js` | Arrows on the water that show the way in the sea slalom |
 | `js/shared.js` | Keeps traffic, broken things and passers-by the same for everyone |
+| `js/sound.js` | Brings the sound back after another app, another tab or a call |
 | `js/records.js` | The table of records, shown on the page of progress |
 | `js/online.js` | Rooms, invitation links and the connection to the relay |
 | `js/weather.js` | Sun, seasons, rain, snow and thunder; follows the real weather in Nya Hovås |
