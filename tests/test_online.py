@@ -45,6 +45,7 @@ try:
     ev(A,f'me.mv=null;P.move("{m}")');run(14);s=pals(B);ok('the other one sees '+m,s and s[0][4]==m,s)
     if m=='pushup':ev(B,'const p=[...P.pals.values()][0];g.free(p.x+2.2,p.y+1.3,p.z+1.6,p.x,p.y+.3,p.z);g.render()');B.screenshot(path=harness.OUT+'/online_push.jpg',type='jpeg')
   ev(A,'P.pose(null)');run(10)
+  r=ev(A,'const o={...W.car};g.MI.start("bus");return[o.x,o.z]');run(14);s=ev(B,'const p=[...P.pals.values()][0];return[p.own,p.park,p.bus,P.autos().length]');ok('a friend sees both the bus and the car left behind',s[0] and abs(s[0][0]-r[0])<.1 and s[1][3]==1 and s[2] and s[3]==2,(r,s));ev(A,'g.MI.stop()');run(14);s=ev(B,'const p=[...P.pals.values()][0];return[p.own,p.bus,P.autos().length]');ok('and afterwards only the car',s[0] is None and not s[1] and s[2]==1,s)
   time.sleep(.7);r=[g.text_content('#badge') for g in G];ok('the badge names the room and counts',all(code in t and '2 players' in t and 'invite' not in t for t in r),r);ev(A,'g.render()');A.screenshot(path=harness.OUT+'/online2.jpg',type='jpeg')
   ev(A,'const o=[...P.pals.values()][0];me.h=Math.atan2(o.x-me.x,o.z-me.z);P.shove()');time.sleep(.3);run(14);ok('push arrives',ev(B,'return me.mv&&me.mv.k')=='oops');run(70)
   ev(B,'P.move("dance")');run(14);ok('dance arrives',pals(A)[0][4]=='dance');ev(A,'P.tag()');run(10);ok('tag game shared',ev(B,'return !!P.getTag()'))
