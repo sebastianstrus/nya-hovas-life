@@ -141,7 +141,7 @@ body.mi #ears,body.ed #mfin{display:none}body.mi.w:not(.t) #toast{top:33%}@media
   const watch = () => { if (W.room) M.did('gym'); if (H.on && H.agl > 15) M.did('heli'); if (J.on && hypot(J.vx, J.vz) > 6) M.did('jet'); if (W.pets >= 5) M.did('pets'); if (P.getTag()) M.did('tag'); if (W.on && me.mv?.k === 'dance' && abs(me.x - P.DISCO.x) < 3.6 && abs(me.z - P.DISCO.z) < 3.6) M.did('dance'); const b = rec().best; if (b.lap) M.did('lap'); if (b.jump >= 3) M.did('jump'); if (b.drift >= 40) M.did('drift'); const p = where(); if (hypot(p.x + 2560, p.z + 830) < 280) M.did('fall'); if (p.x < -1885 && p.x > -2030 && p.z > 540 && p.z < 800 && !(H.on && H.agl > 6)) M.did('isle'); count(); };
 
   /* ---- playing ---- */
-  const where = () => H.on ? H : J.on ? J : W.on ? me : c, yaw = () => H.on ? H.h : J.on ? J.h : W.on ? W.yaw : c.h, drive = () => !W.on && !H.on && !J.on;
+  const where = () => H.on ? H : J.on ? J : W.on ? me : c, yaw = () => H.on ? H.h : J.on ? J.h : W.on ? W.yaw : c.h, drive = () => !W.on && !H.on && !J.on && !W.moto?.on;
   /* the next pizza: a new guest at the next address, and a clock that fits the road there */
   const nextGuest = q => { const a = ++q.i; if (a >= ADDR.length) return false; const T_ = 17 + LEG[a] / 10.5, [x, z] = ADDR[a]; q.a = a; q.t = q.T = T_; q.hi = 0; cust = guests[a % 2]; Object.assign(cust, { x, z, y: height(x, z), h: 0, wave: 0, carry: 0, v: 0 }); Object.assign(cust.L, { ts: 0, gl: 0, g: 0, up: null }, CUST[a]); cust.L.skin = [0xe6b395, 0xf0c9ae, 0xd99f7e][a % 3]; cust.L.shoe = 0x2a2624; cust.L.up = null; F.dress(cust.i, cust.L); return true; };
   const hand = q => { const g = cust, t = L_(), w = q.t / q.T; q.hot++; g.carry = 1; g.wave = 0; bubble(w < .3 ? t.luke : t.thanksP[q.a % 3], g, 2, 4); burst(g.x, g.y + 1.3, g.z, 8); if (!nextGuest(q)) { win(t.hot(q.hot)); return; } chime([0, 5, 9, 12], .13); };
@@ -171,7 +171,7 @@ body.mi #ears,body.ed #mfin{display:none}body.mi.w:not(.t) #toast{top:33%}@media
   const show = (o, on = true) => { if (o.i == null) return 0; if (on && hypot(o.x - cam.position.x, o.z - cam.position.z) < (H.on ? 420 : 150)) { F.person(o.i, o, T0); return 1; } F.hidePerson(o.i); return 0; };
   /* what to do now: {x, z, y, r} is where the light stands, w the words */
   const tasks = {
-    pizza(q, dt) { const t = L_(), d = hypot(cust.x - me.x, cust.z - me.z), car = drive(), v = hypot(c.vx, c.vz), dc = hypot(c.x - cust.x, c.z - cust.z); if (car) q.go = 1; if (q.go && !M.held()) q.t -= dt;
+    pizza(q, dt) { const t = L_(), d = hypot(cust.x - me.x, cust.z - me.z), car = drive() || !!W.moto?.on /* a pizza goes on a motorbike too */, v = hypot(c.vx, c.vz), dc = hypot(c.x - cust.x, c.z - cust.z); if (car) q.go = 1; if (q.go && !M.held()) q.t -= dt;
       if (q.t <= 0) { q.cold++; chime([7, 3, 0], .12); if (q.cold > ADDR.length - HOT) { over(); say(t.tooCold); return null; } say(t.cold(ADDR.length - HOT - q.cold)); if (!nextGuest(q)) { win(t.hot(q.hot)); return null; } return tasks.pizza(q, 0); }
       /* the guest waves, and walks up to a car that has stopped */
       if (W.on && d < 14 || car && dc < 45) { if (!q.hi) { q.hi = 1; cust.wave = 2; } } if (car && v < 1.8 && dc < 13 && abs(cust.y - c.y) < 3) { cust.wave = 0; if (go(cust, c.x, c.z, 3.6, dt) < 2.1) { hand(q); if (!M.cur) return null; } } else { stay(cust); if (W.on ? d < 14 : dc < 45) face(cust, car ? c : me, dt); }

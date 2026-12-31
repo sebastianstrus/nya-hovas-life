@@ -3,8 +3,8 @@ import * as T from 'three';
 import { join } from './street.js';
 const { PI, abs, asin, sin, cos } = Math;
 const B = (w, h, d, x = 0, y = 0, z = 0) => new T.BoxGeometry(w, h, d).translate(x, y, z);
-/* The real lines. 82 follows Klåvavägen and turns off along Brottkärrsvägen; X2 leaves Säröleden, runs along Hovås Allé and on down Billdalsvägen. */
-export const SIGNS = [['bus-82s', '82', 'Lillövägen'], ['bus-82n', '82', 'Marklandsgatan'], ['bus-x2s', 'X2', 'Snipen'], ['bus-x2n', 'X2', 'Operan']];
+/* The real lines. 82 follows Klåvavägen and turns off along Brottkärrsvägen; X2 leaves Säröleden, runs along Hovås Allé and on down Billdalsvägen; X3 stays on Säröleden all the way. */
+export const SIGNS = [['bus-82s', '82', 'Lillövägen'], ['bus-82n', '82', 'Marklandsgatan'], ['bus-x2s', 'X2', 'Snipen'], ['bus-x2n', 'X2', 'Operan'], ['bus-x3s', 'X3', 'Särö'], ['bus-x3n', 'X3', 'Gråbo']];
 export function busModel({ std, tex, cv }) {
   const BLUE = 0x0a7cc4, DEEP = 0x075a94, DARK = 0x15181c, RUB = 0x0b0c0e, AX = 2.95, L = [], P = (g, c, m = 0) => L.push([g, c, m]);
   const zF = (x, y) => 6 - .16 * abs(x / 1.25) ** 3 - Math.max(0, y - 1) * .045;

@@ -9,7 +9,7 @@ A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Dr
 ## Features
 
 - **A real place:** streets, buildings, trees and hills come from open map, aerial and height data; landmarks were modelled after photographs
-- **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night
+- **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night. Six motorbikes stand outside the gym and in front of the pizzeria: they do wheelies, and a hard crash throws you off
 - **On foot:** walk, run, jump and dance, talk to neighbours and bring ten lost cats home
 - **Your own character:** name, hair, clothes, accessories and the colour of your car
 - **Billdals park:** Billdalsvägen leads south to the park with its avenue, brook, playground, manor and riding stables, where you can ride
@@ -37,7 +37,8 @@ Then open <http://localhost:8000>. An internet connection is needed, because thr
 | Key | In the car | On foot |
 |---|---|---|
 | Arrow keys or WASD | Drive | Walk |
-| Space | Drift | Jump |
+| Space | Drift; on a motorbike a wheelie | Jump |
+| B, held | Look behind, also on the jet ski and in the helicopter | Scooter |
 | Shift | | Run |
 | F | Get out | Get in the car |
 | E | | Pet, talk, use |
@@ -98,6 +99,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/flora.js`, `js/grass.js` | Trees, rocks and moving grass |
 | `js/walk.js`, `js/folk.js`, `js/party.js` | Walking, cats, people and playing together |
 | `js/map.js` | The big map with all the stars that are left |
+| `js/moto.js` | The motorbikes: model, wheelie, fall |
 | `js/jet.js`, `js/ocean.js`, `js/cliffs.js`, `js/fall.js`, `js/brook.js`, `js/wade.js` | Brooks, wading, jet ski, the open sea with waves and wake, cliffs and the waterfall |
 | `js/trail.js` | Arrows on the water that show the way in the sea slalom |
 | `js/shared.js` | Keeps traffic, broken things and passers-by the same for everyone |

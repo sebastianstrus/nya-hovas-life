@@ -20,6 +20,8 @@ const RAD = PI / 180, TAU = PI * 2, mixA = (A, B, w) => { if (w > 0) for (let i 
 export const cadence = v => TAU / (.78 + .47 * min(7, v));
 /* pose: 0 drop, 1 pitch, 2 roll, 3 yaw, 4-5 pelvis yaw/roll, 6-8 spine, 9-11 head, 12+4q leg (thigh, out, knee, ankle), 20+4q arm (forward, out, elbow, twist) */
 const REST = () => [0, 0, 0, 0, 0, 0, .03, 0, 0, -.02, 0, 0, 0, .03, .04, 0, 0, .03, .04, 0, -.05, .1, .2, 0, -.05, .1, .2, 0];
+/* the arms that reach the grips of a motorbike: a child's and an adult's, upright, upright with the wheel up, lying flat, flat with the wheel up */
+const GRIP = [[[1.26, .45, 1.34], [1.27, .38, 1.1], [1.26, .62, 1.63], [1.22, .5, 1.45]], [[1.07, .25, .6], [1.25, .22, .12], [.84, .43, 1.48], [.88, .35, 1.24]]];
 /* moves the player can choose; t is seconds since it began. Limb angles: forward and bend are positive */
 const MOVES = {
   wave: t => { const p = REST(); p[21] = 2.5; p[22] = .5 + .45 * sin(t * 9); p[20] = .1; p[11] = -.1; p[8] = .05; return p; },
@@ -49,8 +51,10 @@ const MOVES = {
   /* on horseback: thighs out round the barrel, lower legs hanging, hands low with the reins */
   saddle: (t, m) => { const p = REST(), f = m?.f || 0, tl = m?.tl || 0; p[1] = f * .35 + tl; p[6] = .03 + f * .75 - tl * .75; p[9] = -f * .55 - tl * .2; for (const q of [0, 1]) { p[12 + q * 4] = .95; p[13 + q * 4] = .5; p[14 + q * 4] = 1.05; p[15 + q * 4] = .28; p[20 + q * 4] = .42; p[21 + q * 4] = .04; p[22 + q * 4] = 1.0; p[23 + q * 4] = .12; } /* one arm up: waving, or thrown high while the horse stands on its hind legs */ if (m?.up) { const k = m.up; p[20] = .42 * (1 - k) + .1 * k; p[21] = .04 + 2.5 * k; p[22] = 1 - k * (.5 - .45 * sin((m.at || 0) * 9)); p[23] *= 1 - k; p[24] = .55; } return p; },
   jet: () => { const p = REST(); p[1] = .16; p[6] = .30; p[9] = -.12; for (const q of [0, 1]) { p[12 + q * 4] = 1.38; p[13 + q * 4] = .40; p[14 + q * 4] = 1.72; p[15 + q * 4] = .12; p[20 + q * 4] = 1.36; p[21 + q * 4] = .20; p[22 + q * 4] = .46; } return p; },
+  /* on a motorbike: knees against the tank, hands on the bar; f: how flat I lie at speed, w: the front wheel in the air, so the arms are long */
+  moto: (t, m) => { const p = REST(), f = m?.f || 0, w = m?.w || 0, s = m?.s || 0; p[1] = .20 + .10 * f; p[6] = .30 + .20 * f * (1 - .75 * s) - .10 * w + .12 * s; p[9] = -.14 - .38 * f; for (const q of [0, 1]) { p[12 + q * 4] = 1.33 + .05 * f; p[13 + q * 4] = .27; p[14 + q * 4] = 1.62; p[15 + q * 4] = .16; const a = s ? GRIP[0] : GRIP[1]; for (let i = 0; i < 3; i++) { const u = a[0][i] + (a[1][i] - a[0][i]) * w, o = a[2][i] + (a[3][i] - a[2][i]) * w; p[20 + q * 4 + i] = u + (o - u) * f; } p[23 + q * 4] = .1; } return p; },
 };
-export const MOVE_TIME = { wave: 3, dance: 1e9, cheer: 3, clap: 3, laugh: 3, sit: 1e9, wheel: 1.05, robot: 1e9, five: 1.1, shove: .6, toss: .5, oops: 1.75, ride: 1e9, press: 1e9, bench: 1e9, lift: 1e9, jet: 1e9, fly: 1e9, saddle: 1e9, /* new ones last: other players are told the number */ kiss: 2.2, pushup: 1e9, /* on horseback; the horse does them, see horse.js */ hrear: 2.6, hbow: 3, hpaw: 2.6, hkick: 1.5, hspin: 1.9, hprance: 1e9, hneigh: 1.7, hgraze: 1e9, hwave: 3 };
+export const MOVE_TIME = { wave: 3, dance: 1e9, cheer: 3, clap: 3, laugh: 3, sit: 1e9, wheel: 1.05, robot: 1e9, five: 1.1, shove: .6, toss: .5, oops: 1.75, ride: 1e9, press: 1e9, bench: 1e9, lift: 1e9, jet: 1e9, fly: 1e9, saddle: 1e9, /* new ones last: other players are told the number */ kiss: 2.2, pushup: 1e9, /* on horseback; the horse does them, see horse.js */ hrear: 2.6, hbow: 3, hpaw: 2.6, hkick: 1.5, hspin: 1.9, hprance: 1e9, hneigh: 1.7, hgraze: 1e9, hwave: 3, /* on a motorbike */ moto: 1e9 };
 /* seconds for one push-up */
 export const PUSH = 1.5;
 

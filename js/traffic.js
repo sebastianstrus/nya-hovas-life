@@ -8,7 +8,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => atan2(sin(a), 
 function makePath(def, env, idx) {
   const n = def.p.length / 2, x = new Float32Array(n), z = new Float32Array(n), s = new Float32Array(n), vmax = new Float32Array(n);
   for (let i = 0; i < n; i++) { x[i] = def.p[i * 2]; z[i] = def.p[i * 2 + 1]; if (i) s[i] = s[i - 1] + hypot(x[i] - x[i - 1], z[i] - z[i - 1]); }
-  const len = s[n - 1], deck = def.n[0] === 't';
+  const len = s[n - 1], deck = def.n[0] === 't' || def.n.startsWith('bus-x3');
   // speed profile: comfortable cornering, then a backward pass so cars brake in time
   for (let i = 0; i < n; i++) {
     const a = max(0, i - 3), b = min(n - 1, i + 3), t0 = atan2(x[i] - x[a], z[i] - z[a]), t1 = atan2(x[b] - x[i], z[b] - z[i]);

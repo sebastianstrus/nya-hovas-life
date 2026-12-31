@@ -5,7 +5,7 @@
 const { abs, min, max, hypot, floor, round, sin, cos, atan2 } = Math;
 const LAMP = 20000, r1 = v => round(v * 10) / 10, r2 = v => round(v * 100) / 100, wrap = a => atan2(sin(a), cos(a));
 const nums = (s, most) => typeof s === 'string' ? s.slice(0, 900).split(';').slice(0, most).map(q => q.split(',').map(Number)).filter(a => a.length && a.every(Number.isFinite)) : [];
-const okPos = (x, z) => abs(x) < 4000 && abs(z) < 2000, near0 = (q, x, z) => Number.isFinite(x) && Number.isFinite(z) && hypot(x - q.home[0], z - q.home[1]) < 150;
+const okPos = (x, z) => abs(x) < 4000 && abs(z) < 2000, near0 = (q, x, z) => Number.isFinite(x) && Number.isFinite(z) && (q.bike ? abs(x) < 4000 && abs(z) < 3000 : hypot(x - q.home[0], z - q.home[1]) < 150);
 
 export function createShared({ BR, TF, lamps, knock, stand, c, LOT, lotSet }) {
   let P = null, W = null, born = floor(Date.now() / 1000), wall = 0, clock = 0; const now = () => clock;
@@ -35,7 +35,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c, LOT, lotSet }) {
   const out = room => {
     const o = { u: born }; if (!pals().size) return o; beat++; const fit = (k, v) => { if (v && JSON.stringify(o).length + v.length + 8 < room) o[k] = v; };
     const k = mine.slice(0, 10); if (k.length) { fit('K', k.map(q => q.s).join(';')); if (o.K) for (const q of k) q.t ||= clock; }
-    if (host) { fit('T', cars(5)); if (beat % 3 === 0) fit('B', list()); if (beat % 3 === 1) { const m = LOT.filter(p => p.moved && !p.on), o = []; for (let i = 0; i < min(4, m.length); i++) { const p = m[li = (li + 1) % m.length]; o.push([p.i, r2(p.x), r2(p.z), r2(wrap(p.h))].join()); } fit('L', o.join(';')); } }
+    if (host) { fit('T', cars(5)); if (beat % 3 === 0) fit('B', list()); if (beat % 3 === 1) { const m = LOT.filter(p => p.moved && !p.on && !p.rid), o = []; for (let i = 0; i < min(4, m.length); i++) { const p = m[li = (li + 1) % m.length]; o.push([p.i, r2(p.x), r2(p.z), r2(wrap(p.h))].join()); } fit('L', o.join(';')); } }
     if (W.on && !lead) fit('N', walkers(4)); return o;
   };
   const busy = () => pals().size > 0 && (host || mine.length > 0 || W.on && !lead);
@@ -46,7 +46,7 @@ export function createShared({ BR, TF, lamps, knock, stand, c, LOT, lotSet }) {
     for (const [id, vx, vz, side] of nums(s.K, 10)) if (exists(id) && !isDown(id)) down(id, vx, vz, side);
     if (s.T) { p.tAt = clock; if (p === boss()) for (const r of nums(s.T, 8)) car(r); }
     if (s.B && p === boss()) ledger(nums(s.B, 1)[0]);
-    if (s.L && p === boss()) for (const [i, x, z, a] of nums(s.L, 4)) { const q = LOT[i]; if (q && !q.on && a != null && near0(q, x, z) && clock - (q.told ?? -9) > 2 && (hypot(q.x - x, q.z - z) > .15 || abs(wrap(q.h - a)) > .05)) lotSet(q, x, z, a); }
+    if (s.L && p === boss()) for (const [i, x, z, a] of nums(s.L, 4)) { const q = LOT[i]; if (q && !q.on && !q.rid && a != null && near0(q, x, z) && clock - (q.told ?? -9) > 2 && (hypot(q.x - x, q.z - z) > .15 || abs(wrap(q.h - a)) > .05)) lotSet(q, x, z, a); }
     if (s.N) { p.nAt = clock; if (W.on && p === guide()) for (const r of nums(s.N, 8)) person(r); }
   };
   const down = (id, vx = 0, vz = 0, side = 0) => { vx = max(-40, min(40, vx)); vz = max(-40, min(40, vz)); side = max(-3, min(3, side)); if (id >= LAMP) knock(id - LAMP, vx, vz); else BR.hit(id, vx, vz, side, true); broke(id, vx, vz, side, true); };
