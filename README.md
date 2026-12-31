@@ -9,7 +9,7 @@ A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Dr
 ## Features
 
 - **A real place:** streets, buildings, trees and hills come from open map, aerial and height data; landmarks were modelled after photographs
-- **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night. Six motorbikes stand outside the gym and in front of the pizzeria: they do wheelies, and a hard crash throws you off
+- **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night. Six motorbikes stand outside the gym and in front of the pizzeria: they do wheelies, and a hard crash throws you off. Three horses graze behind the pizzeria for anybody to ride
 - **On foot:** walk, run, jump and dance, talk to neighbours and bring ten lost cats home
 - **Your own character:** name, hair, clothes, accessories and the colour of your car
 - **Billdals park:** Billdalsvägen leads south to the park with its avenue, brook, playground, manor and riding stables, where you can ride
