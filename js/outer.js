@@ -20,7 +20,8 @@ export function layout({ D, unpack, triH, own, old, jetty, patch, there = [] }) 
     for (let r = 0; r < 60; r++) for (const [a, u, b, v, c, w, y] of Q) { const e = (y - H[a] * u - H[b] * v - H[c] * w) / (u * u + v * v + w * w) * .9; H[a] += e * u; H[b] += e * v; H[c] += e * w; } }
   const ci = (x, z) => clamp(floor((z - Z0) / CS), 0, CN - 1) * CN + clamp(floor((x - X0) / CS), 0, CN - 1), cell = (x, z) => cells[ci(x, z)];
   /* streets (1), Säröleden (2) and paths (0) */
-  const ROADS = D.r.map(([c, w, a, ramp]) => { const L = line(a), p = even(L, c ? 3.5 : 4); return { c, hw: w / 10, p, d: dirs(p), out: p.map(q => has(...q)), ramp: !!ramp, e: [L[0], L[L.length - 1]] }; });
+  /* a double of the way into Billdals park, which park.js has already */ const twice = R => R.c === 1 && R.e.every(q => abs(q[1] - 1411) < 8 && q[0] > -226 && q[0] < -172);
+  const ROADS = D.r.map(([c, w, a, ramp]) => { const L = line(a), p = even(L, c ? 3.5 : 4); return { c, hw: w / 10, p, d: dirs(p), out: p.map(q => has(...q)), ramp: !!ramp, e: [L[0], L[L.length - 1]] }; }).filter(R => !twice(R));
   /* how the ends meet: J[e] = { hw } where a street runs out into the side of another one, { knot } where several end in one place, null for a dead end */
   const SG = new Map(), sk = (x, z) => floor(x / 24) * 4096 + floor(z / 24); ROADS.forEach(R => { R.p.forEach((q, i) => { const k = sk(...q); (SG.get(k) || SG.set(k, []).get(k)).push([R, i]); }); });
   /* is this place on (or within m metres of) a street, a ramp or a path as they are drawn? They reach a little way into the older parts, too */

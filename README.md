@@ -93,6 +93,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/breakables.js` | Fences, hedges and signs that can be knocked over |
 | `js/south.js` | South of the main map: Ugglebergsstigen, Billdalsvägen with its crossing, Tuvlyckevägen |
 | `js/park.js`, `js/horse.js` | Billdals park with its streets, paths, brook, manor and stables, and the horses (the body in `assets/horse.json` is made by `tools/horse/gen.py`) |
+| `js/infart.js` | The junction by Billdals park: car park, islands, bridge, the turning to Askims ishall and the preschool behind its fence |
 | `js/lake.js`, `js/row.js` | Oxsjön: shores, paths, wood, grill place, archery ground; the rowing boat and its mission |
 | `js/outer.js` | Everything between the older parts and the edge of the square: ground, streets, houses, bridges and jetties, from `assets/outer.json` |
 | `js/skall.js` | Hovåsmotet with its four slip roads and the bridge, and the houses on Skalldalsvägen |
