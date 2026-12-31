@@ -43,7 +43,7 @@ export function createTraffic(env) {
   const M = new T.Matrix4(), M2 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), V = new T.Vector3(), ONE = new T.Vector3(1, 1, 1), SC = new T.Vector3(), Lc = new T.Color();
   let frame = 0, clock = 0, ready = false; const NIL = new T.Matrix4().makeScale(0, 0, 0);
 
-  const ground = (t, x, z) => (abs(x) > env.LX || abs(z) > env.LZ) && !env.south.inside(x, z) ? roadY(x, z) : height(x, z, t.path.deck && !t.hit && !t.off ? 999 : t.y + 1);
+  const ground = (t, x, z) => env.outer?.has(x, z) ? height(x, z, t.y + 1) : (abs(x) > env.LX || abs(z) > env.LZ) && !env.south.inside(x, z) ? roadY(x, z) : height(x, z, t.path.deck && !t.hit && !t.off ? 999 : t.y + 1);
 
   /* two boxes seen from above: how deep they are in each other (below zero: how far apart) */
   const deep = (ax, az, ah, al, aw, bx, bz, bh, bl, bw) => { const dx = ax - bx, dz = az - bz, as = sin(ah), ac = cos(ah), bs = sin(bh), bc = cos(bh), p = abs(as * bs + ac * bc), q = abs(as * bc - ac * bs); return min(al + bl * p + bw * q - abs(dx * as + dz * ac), aw + bl * q + bw * p - abs(dx * ac - dz * as), bl + al * p + aw * q - abs(dx * bs + dz * bc), bw + al * q + aw * p - abs(dx * bc - dz * bs)); };

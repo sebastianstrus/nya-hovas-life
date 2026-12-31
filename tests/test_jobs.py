@@ -11,7 +11,7 @@ with sync_playwright() as p:
   def ev(js):return g.evaluate('()=>{const g=window.__g,W=g.W,me=W.me,H=g.H,M=g.MI,c=g.c,S=(n,d=1/30)=>{for(let i=0;i<n;i++)g.sim(d)};const at=(x,z,y)=>{Object.assign(me,{x,z,v:0,vy:0,air:0,kx:0,kz:0});me.y=g.height(x,z,y);};const to=k=>{const o=M.G[k].o;at(o.x+Math.sin(o.h0)*1.8,o.z+Math.cos(o.h0)*1.8,o.y>47?60:undefined);S(4)};const talk=k=>{to(k);const f=W.find();const n=f&&f.name;if(f)f.f();const L=[];while(W.dlg()){L.push(document.querySelector("#talk span").textContent);W.next()}S(2);return [n,L.length,M.cur&&M.cur.id]};const car=(x,z)=>{if(W.on){W.car={x:me.x+1,z:me.z,y:me.y,h:0};W.enter()}g.place({x,z,dx:0,dz:-1});S(3)};%s}'%js)
   def shot(n):g.evaluate('()=>__g.render()');g.screenshot(path=os.path.join(harness.OUT,n+'.jpg'),type='jpeg',quality=85,timeout=120000)
   ev("g.SKYW.choose({t:'day',w:'clear'});g.begin('walk');S(5)")
-  ok('twenty-four missions',ev('return M.IDS.length')==24)
+  ok('twenty-five missions',ev('return M.IDS.length')==25)
   # everybody stands on free ground and hands over the mission
   SAY={'park':'Kjell','photo':'Frida','rings':'Otto','sea':'Saga','roof':'Malin','slalom':'Loke','taxi':'Rolf'}
   for k,n in SAY.items():
@@ -61,6 +61,6 @@ with sync_playwright() as p:
   r=ev("const q=M.cur,o=[];for(const l of q.L){for(let a=0;a<8;a++){at(l.x+Math.sin(a)*1.5,l.z+Math.cos(a)*1.5);if(!(g.cell(me.x,me.z)&144))break}S(3);const f=W.find();o.push(f&&f.k);if(f&&f.k==='fix')f.f();for(let i=0;i<90&&!l.done&&M.cur;i++)S(1);o.push(l.done,l.src.dead)}S(3);return[o,M.cur,localStorage.nhMis]");shot('job_light');ok('and are mended',r[0]==['fix',1,0]*3 and r[1] is None and 'patrol' in r[2],r)
   r=ev("return[M.percent(),g.GLOW.all.filter(l=>l.dead).length]");ok('percent',r[0]>=19 and r[1]==0,r)
   ev("M.open()");g.screenshot(path=os.path.join(harness.OUT,'job_page.jpg'),type='jpeg',quality=88);ev("M.close()")
-  ev("document.querySelector('#lang [data-l=sv]').click()");r=ev("const o=[];for(const k of M.IDS){M.start(k);S(2);o.push(document.querySelector('#mis').innerText);M.stop();S(1)}return o");ok('all have Swedish words',len(r)==24 and all(len(t)>8 and 'undefined' not in t for t in r),r);print('    ',[t.replace('\n',' / ') for t in r])
+  ev("document.querySelector('#lang [data-l=sv]').click()");r=ev("const o=[];for(const k of M.IDS){M.start(k);S(2);o.push(document.querySelector('#mis').innerText);M.stop();S(1)}return o");ok('all have Swedish words',len(r)==25 and all(len(t)>8 and 'undefined' not in t for t in r),r);print('    ',[t.replace('\n',' / ') for t in r])
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)

@@ -12,7 +12,7 @@ export const GRILL = { x: 1078, z: -830, r: 10.5 };
 export const RANGE = { a: [1391, -487], b: [1428, -487], w: 7 };
 const ORDER = ['kopp', 'oxv', 'nw', 'north', 'east', 'south', 'west', 'cab', 'kopm', 'kop', 'kopn'], ROADS = { kopp: 1 };
 /* jetties: where they start, which way they go, how long and wide */
-const JETTY = [[966.5, -633, 1.45, 11, 2.2], [1011.5, -292, 1.1, 10, 2]];
+const JETTY = [[966.5, -633, 1.45, 11, 2.2], [1011.5, -292, 1.1, 10, 2], /* the one by the grill place, where the rowing boat lies (row.js) */ [1086, -812, .12, 9, 2]];
 /* the power line that crosses the wood */
 export const PYLONS = [[803, -893], [818, -714], [840, -538], [849, -461], [870, -304], [784, -153], [716, -32]];
 
@@ -62,7 +62,7 @@ export function layout({ D, unpack, triH, main, old, gOut }) {
   const limit = (q, LX, LZ) => { if (!(q.x > LX || q.z < -LZ && q.x > X0 + 12)) return null; let hit = 0; const zb = Z1 - 12; if (q.z > zb) { if (q.x < LX + 6) q.x = LX; else q.z = zb; hit = 1; } if (q.x > X1 - 12) { q.x = X1 - 12; hit = 1; } if (q.z < Z0 + 12) { q.z = Z0 + 12; hit = 1; }
     if (!hit && deck(q.x, q.z) == null) { const d = shore(q.x, q.z); if (d < -WET) { const e = .6, a = shore(q.x + e, q.z) - shore(q.x - e, q.z), b = shore(q.x, q.z + e) - shore(q.x, q.z - e), l = hypot(a, b) || 1, m = min(.8, -WET - d + .02); q.x += a / l * m; q.z += b / l * m; hit = 2; } } return hit; };
   const inside = (x, z) => isIn(x, z) && x < X1 - 11 && z > Z0 + 11 && z < Z1 - 11 && (x > X0 + 11);
-  const A = { main, X0, Z0, X1, Z1, XJ, ZJ, NX, NZ, s, H, D, F, GF, CS, CW, CH, lines, near, wet, shore, LAKES, BR, JT, deck, kind, cell, isIn, has, h, ground, coarse, far, distRoad, distAny, limit, inside, homes, gp, ry,
+  const A = { main, X0, Z0, X1, Z1, XJ, ZJ, NX, NZ, s, H, D, F, GF, CS, CW, CH, lines, near, wet, shore, LAKES, ISLES: ISLE.map(P => { const c = [0, 1].map(k => P.reduce((s, p) => s + p[k], 0) / P.length); return { c, r: max(...P.map(p => hypot(p[0] - c[0], p[1] - c[1]))) }; }), BR, JT, deck, kind, cell, isIn, has, h, ground, coarse, far, distRoad, distAny, limit, inside, homes, gp, ry,
     /* does a fence of the old map stand in the way of the new street or a path? */
     across: (a, b, c, d) => { const n = max(1, round(hypot(c - a, d - b))); for (let i = 0; i <= n; i++) { const x = lerp(a, c, i / n), z = lerp(b, d, i / n); if ((near('kopp', x, z)?.d ?? 9) < .5 || (near('kopm', x, z)?.d ?? 9) < .3) return true; } return false; },
     surface: (x, z) => { const w = isIn(x, z) && wet(x, z); return w && w.d < .3 ? w.y : null; },
@@ -104,7 +104,7 @@ function build_(A, { S, gy, std, tex, cv, inst, touch, seg, post, turfT, litT, a
   /* the two grounds have squares of different sizes: a narrow strip closes the gaps where they meet */
   { const p = [], c = [], m = [], ix = [], add2 = (x, z, X, Z, first) => { const b = p.length / 3; p.push(x, A.main(x, z) - .01, z, X, A.ground(X, Z) - .01, Z); for (const [a, e] of [[x, z], [X, Z]]) paint(a, e, 0, c, m); if (!first) ix.push(b - 2, b - 1, b, b - 1, b + 1, b); }; for (let z = Z1; z >= A.ZJ; z -= 1.4) add2(A.XJ - .14, z, A.XJ + .02, z, z === Z1); for (let x = A.XJ; x >= X0; x -= 1.4) add2(x, A.ZJ + .14, x, A.ZJ - .02, x === A.XJ); const q = new T.Mesh(geo([['position', p, 3], ['color', c, 3], ['mx', m, 1]], ix, 1), gm); q.material = gm.clone(); q.material.onBeforeCompile = gm.onBeforeCompile; q.material.side = T.DoubleSide; q.receiveShadow = true; q.userData.own = 1; S.add(q); }
   /* the land around it, coarse */
-  { const p = [], c = [], ix = []; for (let j = 0; j < F.nz; j++) for (let i = 0; i < F.nx; i++) { const x = F.x + i * F.s, z = F.z + j * F.s, inn = (x > X0 && x < X1 && z > Z0 && z < Z1) || x < A.XJ && z > A.ZJ, end = !j || i === F.nx - 1 || j === F.nz - 1 && x > 1330, k = .8 + rnd() * .35; p.push(x, end ? 5 : A.far(x, z) - (inn ? 5 : .6), z); c.push(.055 * k, .085 * k, .034 * k); if (i && j) { const deep = x - F.s > X0 && x < X1 && z - F.s > Z0 && z < Z1 || x < A.XJ && z - F.s > A.ZJ, a = j * F.nx + i; if (!deep) ix.push(a - F.nx - 1, a - 1, a - F.nx, a - F.nx, a - 1, a); } } const m = new T.Mesh(geo([['position', p, 3], ['color', c, 3]], ix, 1), std({ vertexColors: true, roughness: 1 })); m.userData.own = 1; S.add(m); }
+  for (let j = 0; j < F.nz; j++) for (let i = 0; i < F.nx; i++) rnd(); /* its land is made in outer.js now */
   /* ---- the water of the lake and the tarn: still, brown and clear like in every lake in the wood ---- */
   { const K = createBrook({ S, still, stones: [], skyU, skyGL, sun, touch, night }); A.flow = K.step; }
   /* ---- the street and the paths ---- */

@@ -9,12 +9,13 @@ A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Dr
 ## Features
 
 - **A real place:** streets, buildings, trees and hills come from open map, aerial and height data; landmarks were modelled after photographs
+- **A square map, 4.2 by 4.2 kilometres:** beyond the middle of Nya Hovås the streets go on to Hovås, the golf course, Skintebo, Billdal, the islands and the woods in the east, with about 2,200 more houses where they stand in reality
 - **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night. Seven motorbikes stand outside the gym, in front of the pizzeria and at Klåvavägen 70: they do wheelies, and a hard crash throws you off. Three horses graze behind the pizzeria for anybody to ride
 - **On foot:** walk, run, jump and dance, talk to neighbours and bring ten lost cats home
 - **Your own character:** name, hair, clothes, accessories and the colour of your car
 - **Billdals park:** Billdalsvägen leads south to the park with its avenue, brook, playground, manor and riding stables, where you can ride
-- **Oxsjön:** the lake in the wood to the east, at its real place, height and shape: a path all the way round, a tarn, a footbridge, jetties, a grill place in the north and an archery ground on the east side. Walk there from the car park on Hovås Oxsjöväg
-- **Missions:** more than twenty, from hot pizzas and a lost dog to a bus that needs fuel, a forest fire for the helicopter and a rocket that runs on maths
+- **Oxsjön:** the lake in the wood to the east, at its real place, height and shape: a path all the way round, a tarn, a footbridge, jetties, a grill place in the north and an archery ground on the east side. Walk there from the car park on Hovås Oxsjöväg. A rowing boat lies by the grill place: one button for each oar, and one oar alone only turns it round in circles
+- **Missions:** more than twenty, from hot pizzas and a lost dog to a bus that needs fuel, a forest fire for the helicopter, two people stranded on an island and a rocket that runs on maths
 - **Playing together:** tag, football, snowballs and high fives with everyone online or just your friends (see [Multiplayer](#multiplayer))
 - **English and Swedish**, switched on the start screen
 
@@ -92,7 +93,8 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/breakables.js` | Fences, hedges and signs that can be knocked over |
 | `js/south.js` | South of the main map: Ugglebergsstigen, Billdalsvägen with its crossing, Tuvlyckevägen |
 | `js/park.js`, `js/horse.js` | Billdals park with its streets, paths, brook, manor and stables, and the horses (the body in `assets/horse.json` is made by `tools/horse/gen.py`) |
-| `js/lake.js` | Oxsjön: shores, paths, wood, grill place, archery ground |
+| `js/lake.js`, `js/row.js` | Oxsjön: shores, paths, wood, grill place, archery ground; the rowing boat and its mission |
+| `js/outer.js` | Everything between the older parts and the edge of the square: ground, streets, houses, bridges and jetties, from `assets/outer.json` |
 | `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/parcel.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
@@ -133,6 +135,8 @@ python3 tests/test_online.py       # real browsers through the real relay (needs
 python3 tests/test_shared_world.py # two players see the same world
 python3 tests/test_park.py         # Billdals park: streets, paths and edges, driven and ridden
 python3 tests/test_lake.py         # Oxsjön: walked all the way round, waded, driven, and where it meets the old map
+python3 tests/test_outer.py        # the square map: houses, streets, bridges and where new land meets old
+python3 tests/test_row.py          # two oars, circles with one, and the parents brought home from the island
 python3 tests/test_folk_drive.py   # people on foot stay in the street while I drive, ride or fly
 python3 tests/test_parcel.py       # Klåvavägen 70, its motorbike and the very important parcel
 python3 tests/test_outdoor.py      # the two missions there: sausages and archery
