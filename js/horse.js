@@ -5,8 +5,9 @@ import * as T from 'three';
 const { sin, cos, abs, min, max, hypot, atan2, acos, floor, sqrt, exp, random, sign, PI } = Math, TAU = PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, fr = v => v - floor(v), wrap = a => a - TAU * Math.round(a / TAU);
 /* where somebody's hips are when he sits in the saddle */
 export const seat = size => 1.63 - .65 * size;
-/* radians of stride for each metre */
-export const stride = v => TAU / (1.2 + .36 * min(11, v));
+/* metres in one stride: at a wild gallop they get very long, or the legs would whirl. And radians of stride for each metre */
+export const reach = v => 1.2 + .36 * min(11, v) + .24 * clamp(v - 11, 0, 24);
+export const stride = v => TAU / reach(v);
 export const COATS = [0x8a4a24, 0x3b2418, 0xb9b0a4, 0x6b3a1e, 0xc79a5a, 0x1f1a18, 0xe6dfd2, 0x94602f];
 /* what goes with a coat: colour of legs and muzzle, of mane and tail, blaze (width), white feet (left fore, right fore, left hind, right hind: how high), dapples */
 const LOOK = { 0x8a4a24: [0x7e3f1d, 0x17100d, 0x14100e, .021, [0, 0, .24, .17], 0], 0x3b2418: [0x35200f, 0x0e0a08, 0x0d0a09, .0, [0, 0, 0, .15], 0], 0xb9b0a4: [0x9b9892, 0x3a3838, 0x55524f, 0, [0, 0, 0, 0], 1], 0x6b3a1e: [0x592a13, 0x431f0f, 0x3f1d0e, .012, [0, 0, 0, 0], 0], 0xc79a5a: [0xb9833f, 0xa06f37, 0xe6d6b4, .026, [.2, 0, .28, .28], 0], 0x1f1a18: [0x15110f, 0x0b0908, 0x0b0a0a, .014, [0, 0, .16, 0], 0], 0xe6dfd2: [0xd9d4ca, 0x8d8780, 0xe2ddd2, 0, [0, 0, 0, 0], .35], 0x94602f: [0x91501f, 0x7a4119, 0xc9a06a, .034, [.26, .22, .3, .3], 0] };
@@ -85,7 +86,7 @@ float hRough,hSheen;`).replace('#include <color_fragment>', `#include <color_fra
     /* which gait: with a little stubbornness, so that it does not flutter at the border */
     const g0 = s.gt || 0, lim = [2.7, 5.4, 8.3], act = o.act && !o.air && o.act.k[0] === 'h' ? o.act : null, pran = act?.k === 'hprance' && v < 1; if (act && ACT[act.k]) { s.ak = act.k; s.at = act.t; } s.aw = (s.aw || 0) + ((act && ACT[act.k] ? 1 : 0) - (s.aw || 0)) * K(act ? 16 : 9); const AC = s.aw > .01 && s.ak ? ACT[s.ak](s.at) : null, aw = s.aw; let g = pran ? 1 : v < lim[0] + (g0 > 0 ? -.3 : .1) ? 0 : v < lim[1] + (g0 > 1 ? -.3 : .1) ? 1 : v < lim[2] + (g0 > 2 ? -.3 : .1) ? 2 : 3; s.gt = g; const G = GAIT[g], kg = K(6); for (let q = 0; q < 4; q++) { s.g[q] += ((q === g ? 1 : 0) - s.g[q]) * kg; s.off[q] = fr(s.off[q] + (fr(G.o[q] - s.off[q] + .5) - .5) * kg); } s.d += (G.d - s.d) * kg; s.hh += (G.h - s.hh) * kg;
     const turn = v < .35 && !o.air ? min(1, abs(s.w) * 1.3) : 0; if (turn > .15) s.tp += dt * (2.2 + 2.4 * turn); const want = pran ? 1 : max(smooth(.05, .45, v), turn > .15 ? turn * .8 : 0); if (pran) s.tp += dt * TAU * 1.35; s.go += (want - s.go) * K(want > s.go ? 9 : 5);
-    const [gw, gt, gc, gg] = s.g, go = s.go, ph = (o.ph || 0) + s.tp, f0 = ph / TAU, LS = pran ? .1 : turn > .15 && v < .35 ? .34 : 1.2 + .36 * min(11, v), d = min(s.d, REACH / LS), SS = d * LS * go, fast = gt * .6 + gc * .85 + gg, run = gc + gg;
+    const [gw, gt, gc, gg] = s.g, go = s.go, ph = (o.ph || 0) + s.tp, f0 = ph / TAU, LS = pran ? .1 : turn > .15 && v < .35 ? .34 : reach(v), d = min(s.d, REACH / LS), SS = d * LS * go, fast = gt * .6 + gc * .85 + gg, run = gc + gg;
     s.j += ((o.air ? 1 : 0) - s.j) * K(o.air ? 14 : 9); const jp = s.j, vy = o.vy || 0, up = smooth(-1.5, 3.5, vy);
     /* the slope under it */
     let sl = 0; if (height && !o.air) { const a = sin(o.h), b = cos(o.h), hf = height(o.x + a * .55, o.z + b * .55, o.y + .6), hb = height(o.x - a * .68, o.z - b * .68, o.y + .6); if (abs(hf - o.y) < .55 && abs(hb - o.y) < .55) sl = -atan2(hf - hb, 1.23); } s.sl += (clamp(sl, -.3, .3) - s.sl) * K(8); s.ln += (clamp(-s.w * v * .055, -.16, .16) - s.ln) * K(5);
