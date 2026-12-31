@@ -133,6 +133,7 @@ python3 tests/test_online.py       # real browsers through the real relay (needs
 python3 tests/test_shared_world.py # two players see the same world
 python3 tests/test_park.py         # Billdals park: streets, paths and edges, driven and ridden
 python3 tests/test_lake.py         # Oxsjön: walked all the way round, waded, driven, and where it meets the old map
+python3 tests/test_folk_drive.py   # people on foot stay in the street while I drive, ride or fly
 python3 tests/test_parcel.py       # Klåvavägen 70, its motorbike and the very important parcel
 python3 tests/test_outdoor.py      # the two missions there: sausages and archery
 python3 tests/test_errands.py      # the seven missions from the ride to the maths rocket, and greetings by time of day
