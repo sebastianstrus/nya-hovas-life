@@ -95,7 +95,8 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/park.js`, `js/horse.js` | Billdals park with its streets, paths, brook, manor and stables, and the horses (the body in `assets/horse.json` is made by `tools/horse/gen.py`) |
 | `js/lake.js`, `js/row.js` | Oxsjön: shores, paths, wood, grill place, archery ground; the rowing boat and its mission |
 | `js/outer.js` | Everything between the older parts and the edge of the square: ground, streets, houses, bridges and jetties, from `assets/outer.json` |
-| `js/skall.js` | Hovåsmotet with its four slip roads, and the houses on Skalldalsvägen |
+| `js/skall.js` | Hovåsmotet with its four slip roads and the bridge, and the houses on Skalldalsvägen |
+| `js/skallrow.js` | The long black row on Skalldalsvägen: garage and balconies in front, twelve front doors at the back |
 | `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/parcel.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |

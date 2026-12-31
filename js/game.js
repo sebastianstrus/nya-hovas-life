@@ -21,7 +21,7 @@ import{layout as southLayout,build as buildSouth}from'./south.js';
 import{layout as westLayout,build as buildWest}from'./west.js';
 import{layout as parkLayout,build as buildPark}from'./park.js';
 import{layout as lakeLayout,build as buildLake}from'./lake.js';
-import{layout as outerLayout,build as buildOuter}from'./outer.js';import{SK as SKD,buildSkall}from'./skall.js';
+import{layout as outerLayout,build as buildOuter}from'./outer.js';import{SK as SKD,buildSkall}from'./skall.js';import{buildRow}from'./skallrow.js';
 import{OWN}from'./brott.js';
 import{createWeather,WX,season,dry,kind}from'./weather.js';
 import{floraAtlas,floraGeo,leafMaterial,impostors,rockGeo,rockMaterial,wind}from'./flora.js';
@@ -174,7 +174,7 @@ const gy=(x,z)=>KR.h(x,z)??gyRaw(x,z),gyRaw=(x,z)=>OU&&(abs(x)>-hx0||abs(z)>-hz0
 const pts=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push([a[i]/10,a[i+1]/10]);return r};
 const G=M.grid,gw=G.w,gh=G.h,gs=G.s,X0=-gw*gs/2,Z0=-gh*gs/2,grid=new Uint8Array(gw*gh);
 {const b=atob(G.d);let o=0;for(let i=0;i<b.length;i+=2){const n=b.charCodeAt(i+1);grid.fill(b.charCodeAt(i),o,o+n);o+=n}}
-SO=southLayout({x0:hx0,z0:hz0,s:TR.s,nx:TR.nx,nz:TR.nz,edge:HN.slice((TR.nz-1)*TR.nx),extY,gOut,park:PK});SO.houses(HS);WE.houses(HS);PK.houses(HS);LK.houses(HS);OU=outerLayout({D:OUD,unpack,triH,own:ownLand,old:gy,there:HS,jetty:(x,z)=>x<hx0?WE.pier(x,z):null});OU.may=(x,z)=>LK.isIn(x,z)?LK.shore(x,z)>-5.9||LK.deck(x,z)!=null:x<hx0&&z<PK.Z0?!(x<-1480&&WE.ground(x,z)<(z>440?-.8:-.25))||WE.BR.deck(x,z)!=null||WE.pier(x,z)!=null:true;OU.routes(WD.routes);WD.ext=[];let seedKept=0;const own=i=>{if(i>=900&&!seedKept)seedKept=seed},back=()=>{if(seedKept){seed=seedKept;seedKept=0}};
+SO=southLayout({x0:hx0,z0:hz0,s:TR.s,nx:TR.nx,nz:TR.nz,edge:HN.slice((TR.nz-1)*TR.nx),extY,gOut,park:PK});SO.houses(HS);WE.houses(HS);PK.houses(HS);LK.houses(HS);OU=outerLayout({D:OUD,unpack,triH,own:ownLand,old:gy,there:HS,patch:SKD.ground,jetty:(x,z)=>x<hx0?WE.pier(x,z):null});OU.may=(x,z)=>LK.isIn(x,z)?LK.shore(x,z)>-5.9||LK.deck(x,z)!=null:x<hx0&&z<PK.Z0?!(x<-1480&&WE.ground(x,z)<(z>440?-.8:-.25))||WE.BR.deck(x,z)!=null||WE.pier(x,z)!=null:true;OU.routes(WD.routes);WD.ext=[];let seedKept=0;const own=i=>{if(i>=900&&!seedKept)seedKept=seed},back=()=>{if(seedKept){seed=seedKept;seedKept=0}};
 const cellOld=(x,z)=>(abs(x)>-hx0||abs(z)>-hz0)&&!ownLand(x,z)?OU.cell(x,z):PK.isIn(x,z)?PK.cell(x,z):LK.isIn(x,z)?LK.cell(x,z):x<hx0?WE.cell(x,z):SO.isIn(x,z)?SO.cell(x,z):inExt(x,z)?(abs(x-uxAt(z)[0])<(z>668?11.5:4)?16:abs(x-uxAt(z)[0])<11?64:1):grid[clamp(floor((z-Z0)/gs),0,gh-1)*gw+clamp(floor((x-X0)/gs),0,gw-1)];
 /* some streets and houses of js/outer.js stand in the park and in the west, where the older parts left them out */
 const cell=(x,z)=>{const v=cellOld(x,z);return v&144?v:OU.over(x,z)||v};
@@ -531,7 +531,7 @@ buildSouth(SO,{S,gy,std,tex,cv,inst,touch,seg,post,turfT,litT,asph,lamps,lampU,f
 buildPark(PK,{skyU,skyGL:SKYGL,sun,night:()=>night,S,gy,std,tex,cv,inst,touch,seg,post,turfT,litT,asph,lamps,lampU,far:GLOW.far,nightMats,gOut});
 buildLake(LK,{skyU,skyGL:SKYGL,sun,night:()=>night,S,gy,std,tex,cv,inst,touch,seg,post,turfT,litT,asph,nightMats});
 buildWest(WE,{BR,hash,hk,S,gy,std,tex,cv,inst,touch,seg,post,turfT,litT,asph,lamps,lampU,far:GLOW.far,img:westImg,rocks,rockM,bush,leafM,nightMats});
-buildOuter(OU,{S,gy,std,touch,seg,turfT,litT,asph,wallM,plainM,tileM,night:()=>night,old:cellOld,get sea(){return WE.seaM}});buildSkall(OU,{S,gy,std,tex,cv,touch,seg,post,plainM,nightMats,roadM:OU.roadM});
+buildOuter(OU,{S,gy,std,touch,seg,turfT,litT,asph,wallM,plainM,tileM,night:()=>night,old:cellOld,get sea(){return WE.seaM}});buildSkall(OU,{S,gy,std,tex,cv,touch,seg,post,plainM,nightMats,roadM:OU.roadM,inst,bush,leafM,rocks,rockM},buildRow);
 for(const l of lamps)GLOW.add(l.x+sin(l.a)*1.75,gy(l.x,l.z)+7,l.z+cos(l.a)*1.75,19,()=>l.t>0);GLOW.fromBoxes(SC.lampList,gy,cell);for(const q of BR.items)if(q.kind=='cortenLight')GLOW.add(q.c[0],q.c[1]+.42,q.c[2],5.5,()=>!!q.hit);
 const glow=tex(cv(128,128,g=>{const r=g.createRadialGradient(64,64,2,64,64,64);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.4,'rgba(255,255,255,.35)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}));
 const drawLampC=()=>{const g=lampC.getContext('2d'),k=945/(-2*X0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,945,756);g.globalCompositeOperation='lighter';for(const l of lamps){if(l.off)continue;const x=(l.x+sin(l.a)*1.8-X0)*k,z=(l.z+cos(l.a)*1.8-Z0)*k,r=13*k;g.globalAlpha=.8;g.drawImage(glow.image,x-r,z-r,r*2,r*2)}lampT.needsUpdate=true};drawLampC();
