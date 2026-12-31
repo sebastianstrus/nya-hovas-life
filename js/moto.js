@@ -1,12 +1,12 @@
-/* The motorbikes: six of them, three outside the gym and three in front of the pizzeria. The driving itself is `step` in game.js, the same body and the
+/* The motorbikes: seven of them, three outside the gym, three in front of the pizzeria and Torbjörn's at Klåvavägen 70. The driving itself is `step` in game.js, the same body and the
    same walls as for the car, with other numbers; here are the bikes, whoever sits on them, the leaning, the wheelie and the fall. */
 import * as T from 'three';
 import { join } from './street.js';
 const { sin, cos, abs, min, max, hypot, atan, atan2, sqrt, exp, PI, sign, random, round, floor } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, wrap = a => atan2(sin(a), cos(a));
-const TX = { en: { hi: 'Hold Space for a wheelie', hiT: 'Hold Wheelie to ride on one wheel', back: 'B looks behind you, C changes the view', oops: 'Ouch! Hold on tighter next time', wheel: 'Wheelie', slow: 'Slow down first', here: 'Three motorbikes stand here. Get out and try one' }, sv: { hi: 'Håll in mellanslag för att köra på ett hjul', hiT: 'Håll in Bakhjul för att köra på ett hjul', back: 'B tittar bakåt, C byter vy', oops: 'Aj! Håll i dig hårdare nästa gång', wheel: 'På bakhjulet', slow: 'Sakta ner först', here: 'Här står tre motorcyklar. Kliv ur och prova en' } };
+const TX = { en: { hi: 'Hold Space for a wheelie', hiT: 'Hold Wheelie to ride on one wheel', back: 'B looks behind you, C changes the view', oops: 'Ouch! Hold on tighter next time', wheel: 'Wheelie', slow: 'Slow down first', here: 'Three motorbikes stand here. Get out and try one', one: 'A motorbike stands here. Get out and try it' }, sv: { hi: 'Håll in mellanslag för att köra på ett hjul', hiT: 'Håll in Bakhjul för att köra på ett hjul', back: 'B tittar bakåt, C byter vy', oops: 'Aj! Håll i dig hårdare nästa gång', wheel: 'På bakhjulet', slow: 'Sakta ner först', here: 'Här står tre motorcyklar. Kliv ur och prova en', one: 'Här står en motorcykel. Kliv ur och prova den' } };
 /* front and rear axle, radius of the wheels, the point the handlebar turns about */
 const ZF = .74, ZR = -.70, WR = .313, HEAD = [0, .96, .42], RAKE = .445;
-const COL = [0xc9191d, 0x1b57c8, 0x59c21c, 0xf2650f, 0xf1f1ee, 0xf4c20d];
+const COL = [0xc9191d, 0x1b57c8, 0x59c21c, 0xf2650f, 0xf1f1ee, 0xf4c20d, 0x0f6b52];
 
 const V = (x, y, z) => new T.Vector3(x, y, z), tube = (p, r, n = 14, s = 9) => new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q => V(...q))), n, r, s), box = (w, h, d, x, y, z, rx = 0) => new T.BoxGeometry(w, h, d).rotateX(rx).translate(x, y, z), rod = (a, b, r, r2 = r, n = 12) => { const d = V(...b).sub(V(...a)), l = d.length(); return new T.CylinderGeometry(r2, r, l, n).applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); }, disc = (r, w, x, y, z, n = 26) => new T.CylinderGeometry(r, r, w, n).rotateZ(PI / 2).translate(x, y, z);
 /* a skin over oval outlines: [z, y of the middle, half width, half height above, half height below] */
@@ -67,8 +67,11 @@ export function createMoto(env) {
   const away = (p, who) => { p.rid = who; Object.assign(p, { x: 9000 + p.k * 40, z: 9000, vx: 0, vz: 0, w: 0, on: false, moved: false, shift: false, lie: 0 }); env.lotWalls(p); };
   const back = p => { env.lotSet(p, ...p.home); p.moved = false; };
 
+  /* one is taken home again, for everybody, unless somebody rides it */
+  M.bring = k => { const p = M.bikes[k]; if (!p || p.rid) return; back(p); const r = v => round(v * 100) / 100; env.tell({ k: 'lot', c: p.i, x: r(p.x), z: r(p.z), a: r(p.h), u: 0, w: 0, r: 0 }); };
+
   /* ---- sitting ---- */
-  const BM = new T.Matrix4(), RM = new T.Matrix4(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), e1 = new T.Euler(0, 0, 0, 'YXZ'), v1 = new T.Vector3(), v2 = new T.Vector3(1, 1, 1), HID = new T.Matrix4().makeScale(0, 0, 0), body = {}, grp = new T.Group(); S.add(grp);
+  const BM = new T.Matrix4(), RM = new T.Matrix4(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), e1 = new T.Euler(0, 0, 0, 'YXZ'), v1 = new T.Vector3(), v2 = new T.Vector3(1, 1, 1), HID = new T.Matrix4().makeScale(0, 0, 0), body = {}, grp = new T.Group(); S.add(grp); M.mat = BM;
   /* leaning is about the line the tyres run on, a wheelie about the place where the rear tyre touches the ground */
   const bikeM = (out, x, y, z, h, pit, rol, w) => { out.compose(v1.set(x, y, z), q1.setFromEuler(e1.set(-pit, h, rol)), v2); if (w > .001) out.multiply(m1.makeTranslation(0, 0, ZR)).multiply(m1.makeTranslation(0, WR, 0)).multiply(m1.makeRotationX(-w)).multiply(m1.makeTranslation(0, -WR, -ZR)); return out; };
   const seatM = (out, B) => out.copy(B).multiply(m1.makeTranslation(0, .30, -.32));
@@ -96,11 +99,11 @@ export function createMoto(env) {
     bikeM(BM, c.x, c.y + .015, c.z, h, c.pit, M.rol * (1 - .5 * M.w) + M.tip, M.w); if (M.tip) BM.premultiply(m1.makeTranslation(0, .16 * abs(M.tip), 0)); grp.position.set(c.x, c.y, c.z); grp.rotation.set(-c.pit - M.w * .6, h, 0, 'YXZ');
     if (M.out) { const o = M.out; m2.makeRotationFromEuler(e1.set(o.a, o.h, 0)).setPosition(o.x, o.y, o.z).multiply(m1.makeTranslation(0, o.n ? -.85 : -.75, 0)); M.show = true; Object.assign(body, me, { x: 0, y: 0, z: 0, h: 0, v: 0, air: 0, wave: 0, reach: 0, crouch: 0, flip: 0, look: 0, mv: o.n ? null : { k: 'moto', t: 9, f: 0, w: 0 }, L: me.L, M: RM.copy(m2) }); } else { M.show = env.view() !== 1; rider(me, BM, M.st * 2, M.w, v); } M.body = body; };
   M.update = dt => { if (M.on && M.out) thrown(dt); for (const p of M.bikes) if (p.rid && p.rid !== 'me') { const o = P.pals.get(p.rid); if (o && o.m === 'b' && o.kv === p.k) p.lost = 0; else if ((p.lost = (p.lost || 0) + dt) > 2.5) { p.lost = 0; back(p); } } for (const o of P.pals.values()) if (o.m === 'b') { const p = M.bikes[o.kv]; if (p && !p.rid) away(p, o.id); }
-    if (!M.hinted && env.driving() && M.bikes.some(p => !p.rid && hypot(p.x - c.x, p.z - c.z) < 11) && hypot(c.vx, c.vz) < 9) { M.hinted = true; say(t_('here')); } };
+    if (!M.hinted && env.driving() && M.bikes.some(p => !p.rid && hypot(p.x - c.x, p.z - c.z) < 11) && hypot(c.vx, c.vz) < 9) { M.hinted = true; say(t_(M.bikes.filter(p => !p.rid && hypot(p.x - c.x, p.z - c.z) < 11).length > 1 ? 'here' : 'one')); } };
   /* the camera while I am in the air; otherwise it is the one of the car */
   M.camera = dt => { const o = M.out, d = hypot(o.vx, o.vz); o.dx ??= d > 1 ? o.vx / d : sin(o.h); o.dz ??= d > 1 ? o.vz / d : cos(o.h); v1.set(o.x - o.dx * 4.6 + o.dz * 2.2, o.y + 2.1, o.z - o.dz * 4.6 - o.dx * 2.2); v1.y = max(v1.y, height(v1.x, v1.z, o.y + 2) + .7); o.p.lerp(v1, 1 - exp(-dt * 4)); cam.position.copy(o.p); cam.up.set(0, 1, 0); cam.lookAt(o.x, o.y + .3, o.z); cam.fov += (60 - cam.fov) * min(1, dt * 4); cam.updateProjectionMatrix(); };
 
-  /* ---- drawing all six ---- */
+  /* ---- drawing them all ---- */
   const ax = new T.Matrix4().makeTranslation(...HEAD).multiply(m1.makeRotationX(-RAKE)), bx = new T.Matrix4().makeRotationX(RAKE).multiply(m1.makeTranslation(-HEAD[0], -HEAD[1], -HEAD[2])), F = new T.Matrix4(), B2 = new T.Matrix4(), Q = new T.Color();
   const put = (i, B, st, ph, live, brk) => { A.paint.setMatrixAt(i, B); A.body.setMatrixAt(i, B); A.stand.setMatrixAt(i, live ? HID : B); F.copy(B).multiply(ax).multiply(m1.makeRotationY(st)).multiply(bx); A.front.setMatrixAt(i, F); A.fpaint.setMatrixAt(i, F); A.wheel.setMatrixAt(i * 2, m2.copy(F).multiply(m1.makeTranslation(0, WR, ZF)).multiply(m1.makeRotationX(ph))); A.wheel.setMatrixAt(i * 2 + 1, m2.copy(B).multiply(m1.makeTranslation(0, WR, ZR)).multiply(m1.makeRotationX(ph)).multiply(m1.makeScale(1.32, 1, 1)));
     glow.setMatrixAt(i * 2, m2.copy(F).multiply(m1.makeTranslation(0, .915, .597)).multiply(m1.makeScale(.078, .078, .034))); glow.setMatrixAt(i * 2 + 1, m2.copy(B).multiply(m1.makeTranslation(0, .925, -.885)).multiply(m1.makeScale(.045, .016, .02))); glow.setColorAt(i * 2, live ? Q.setRGB(night() ? 8 : 2.4, night() ? 7.7 : 2.3, night() ? 7 : 2.1) : Q.setRGB(.62, .66, .68)); glow.setColorAt(i * 2 + 1, live ? Q.setRGB(brk ? 6 : night() ? 1.7 : .9, .05, .04) : Q.setRGB(.28, .02, .02)); }, hide = i => { for (const k of ['paint', 'body', 'stand', 'front', 'fpaint']) A[k].setMatrixAt(i, HID); for (const m of [A.wheel, glow]) { m.setMatrixAt(i * 2, HID); m.setMatrixAt(i * 2 + 1, HID); } };

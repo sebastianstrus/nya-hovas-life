@@ -1,5 +1,6 @@
 /* Noblaskolan: the F-5 school in the Indigo building (roof playground, timber courtyard, blue curtain wall towards the street)
    and the green preschool next door. Modelled by hand from the aerial photo and the architects' published pictures. */
+import { buildKlava } from './klava.js';
 import * as T from 'three';
 import { join, upward } from './street.js';
 import { buildCivic } from './civic.js';
@@ -157,7 +158,7 @@ export function buildSchools(env, ST) {
   }
 
   buildCivic(env, kit, ST);
-  buildPlaces(env, kit, ST);
+  buildPlaces(env, kit, ST); env.still(() => buildKlava(env, kit));
   for (const k of ['tar2', 'tarK', 'tarR', 'cob', 'conc', 'vit', 'paveL', 'pave']) if (kit.M[k]) kit.M[k].userData.path = 1; // feet stand on these, see walkH in game.js
   const lampList = lists.lamp.slice(); kit.emit();
   return { lampList, count: Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length])) };

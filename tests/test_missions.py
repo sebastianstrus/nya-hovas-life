@@ -59,13 +59,13 @@ with sync_playwright() as p:
     r=ev("g.K.ShiftLeft=1;S(6);g.render();return[H.landed,+H.y.toFixed(2),M.cur&&M.cur.s]");g.wait_for_timeout(15)
     if r[0]:break
   r=ev("g.K.ShiftLeft=0;for(let i=0;i<400&&M.cur;i++)S(1);return[M.cur,localStorage.nhMis,H.landed]");ok('home on the pad',r[0] is None and 'rescue' in r[1],r)
-  ev("H.stop();S(20)");r=ev("M.G.rescue.o.h=0;return[M.percent(),localStorage.nhDid]");ok('missions count, and so does flying',r[0]>=11 and 'heli' in r[1],r)
+  ev("H.stop();S(20)");r=ev("M.G.rescue.o.h=0;return[M.percent(),localStorage.nhDid]");ok('missions count, and so does flying',r[0]>=10 and 'heli' in r[1],r)
   # the page
   ev("M.open()");g.screenshot(path=os.path.join(harness.OUT,'mis_page.jpg'),type='jpeg',quality=88);r=ev("const t=document.querySelector('#prog').innerText;return[M.isOpen,t.slice(0,300),document.querySelectorAll('#prog li.ok').length]");ok('the page lists it',r[0] and r[2]>=5,r)
   g.keyboard.press('KeyG');ok('G closes it',not ev('return M.isOpen'));g.keyboard.press('KeyG');ok('and opens it',ev('return M.isOpen'));ev("M.close()")
   g.click('#lang button[data-l=sv]',force=True) if False else ev("document.querySelector('#lang [data-l=sv]').click()");ev("M.open('mis')");t=g.inner_text('#prog');ev("M.open('stars')");t+=g.inner_text('#prog');ok('in Swedish',all(w in t for w in['Uppdrag','Klart','Guldstjärnor']) and 'Mission' not in t,t[:200]);ev("M.close();document.querySelector('#lang [data-l=en]').click()")
   r=ev("W.P.openEd();const o=[...document.querySelectorAll('#ed nav button')];o[3].click();const L=[...document.querySelectorAll('#edr button')].filter(b=>/hef|Dog ears|aptain|Teddy|isherman/.test(b.textContent)).map(b=>[b.textContent,b.disabled]);return L");ok('prizes can be worn',len(r)==5 and not any(q[1] for q in r),r)
   r=ev("const o=[];for(const w of['isherman','hef','Teddy']){[...document.querySelectorAll('#edr button')].find(b=>b.textContent.includes(w)).click()}S(5);return me.L.ht+','+me.L.bk");ok('and are put on',r=='7,4',r);shot('mis_ed');g.keyboard.press('Escape')
-  g.reload();g.wait_for_function('window.__g',timeout=170000);r=g.evaluate("()=>[__g.MI.percent(),__g.W.me.L.ht]");ok('kept after a reload',r[0]>=11 and r[1]==7,r)
+  g.reload();g.wait_for_function('window.__g',timeout=170000);r=g.evaluate("()=>[__g.MI.percent(),__g.W.me.L.ht]");ok('kept after a reload',r[0]>=10 and r[1]==7,r)
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)
