@@ -9,7 +9,7 @@ A 3D game set in Nya Hovås, a real neighbourhood south of Göteborg, Sweden. Dr
 ## Features
 
 - **A real place:** streets, buildings, trees and hills come from open map, aerial and height data; landmarks were modelled after photographs
-- **A square map, 4.2 by 4.2 kilometres:** beyond the middle of Nya Hovås the streets go on to Hovås, the golf course, Skintebo, Billdal, the islands and the woods in the east, with about 2,200 more houses where they stand in reality
+- **A square map, 4.2 by 4.2 kilometres:** beyond the middle of Nya Hovås the streets go on to Hovås, the golf course, Skintebo, Billdal, the islands and the woods in the east, with about 2,300 more houses where they stand in reality
 - **Driving:** free roaming or a timed lap, with traffic, buses, crash damage to fences and signs, day and night. Seven motorbikes stand outside the gym, in front of the pizzeria and at Klåvavägen 70: they do wheelies, and a hard crash throws you off. Three horses graze behind the pizzeria for anybody to ride
 - **On foot:** walk, run, jump and dance, talk to neighbours and bring ten lost cats home
 - **Your own character:** name, hair, clothes, accessories and the colour of your car
@@ -95,6 +95,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/park.js`, `js/horse.js` | Billdals park with its streets, paths, brook, manor and stables, and the horses (the body in `assets/horse.json` is made by `tools/horse/gen.py`) |
 | `js/lake.js`, `js/row.js` | Oxsjön: shores, paths, wood, grill place, archery ground; the rowing boat and its mission |
 | `js/outer.js` | Everything between the older parts and the edge of the square: ground, streets, houses, bridges and jetties, from `assets/outer.json` |
+| `js/skall.js` | Hovåsmotet with its four slip roads, and the houses on Skalldalsvägen |
 | `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/parcel.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
@@ -135,7 +136,7 @@ python3 tests/test_online.py       # real browsers through the real relay (needs
 python3 tests/test_shared_world.py # two players see the same world
 python3 tests/test_park.py         # Billdals park: streets, paths and edges, driven and ridden
 python3 tests/test_lake.py         # Oxsjön: walked all the way round, waded, driven, and where it meets the old map
-python3 tests/test_outer.py        # the square map: houses, streets, bridges and where new land meets old
+python3 tests/test_outer.py        # the square map: houses, streets, bridges and where new land meets old, streets that meet, no trees on them, the slip roads
 python3 tests/test_row.py          # two oars, circles with one, and the parents brought home from the island
 python3 tests/test_folk_drive.py   # people on foot stay in the street while I drive, ride or fly
 python3 tests/test_parcel.py       # Klåvavägen 70, its motorbike and the very important parcel

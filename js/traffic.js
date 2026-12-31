@@ -94,6 +94,8 @@ export function createTraffic(env) {
     const acc = clamp((want - t.cv) * 2.4, -8.5, t.kind === 'bus' ? 1.3 : 2.6); t.cv = max(0, t.cv + acc * dt); if (want < .1 && t.cv < .25) t.cv = 0;
     if (p.turn && mesh.bus) { const q = t.s < p.turn - 1 ? 0 : 1; if (q !== t.line) { t.line = q; const a = mesh.bus.geometry.attributes.ln; a.setX(slots[t.i], q); a.needsUpdate = true; } } t.brake = acc < -.7 || t.cv < .3 && want < .3 ? 1 : 0; t.wait = t.cv < .4 && !t.stop ? t.wait + dt : 0;
     if (t.pl && t.wait > 2.4) { t.honk -= dt; if (t.honk <= 0) { t.honk = 3 + rnd() * 4; onHonk(t); } }
+    /* a knot at a roundabout that does not loosen: one of them drives on elsewhere, unless somebody is close enough to see it go */
+    if (!t.pl && t.wait > (t.kind === 'bus' ? 70 : 40) && !api.follow) { const e = env.eye(); if (hypot(t.x - e.x, t.z - e.z) > 110 && !folk.some(p => hypot(p.x - t.x, p.z - t.z) < 110)) { t.wait = 0; t.gap = 99; onward(t); return; } }
     if (t.pl && t.wait > 25 && !api.follow) { const e = env.eye(); if (hypot(t.x - e.x, t.z - e.z) > 260) { t.wait = 0; t.gap = 99; onward(t); return; } }
     const was = [t.s, t.x, t.z, t.a, t.ox, t.oz]; let jump = !t.init; if (t.rev > 0) { t.rev -= dt; t.cv = 0; t.s = max(3, t.s - .9 * dt); }
     t.s += t.cv * dt; if (t.err) { const q = clamp(t.err * 1.5, -max(.6 * t.cv, .8), 6) * dt; t.s = clamp(t.s + q, 0, p.len - 8); t.err -= q; if (abs(t.err) < .05) t.err = 0; } const step = t.cv * dt; if (far > 0) { const k = max(0, 1 - max(step * .16, step / max(far, 1) * .55)); t.ox *= k; t.oz *= k; if (far < .03) t.ox = t.oz = 0; }
