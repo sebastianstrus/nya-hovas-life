@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { leafUV } from './flora.js';
 import { ROOM, KIND } from './interior.js';
+import { junction } from './crossing.js';
 const { sin, cos, abs, min, max, hypot, atan2, floor, round, ceil, PI } = Math;
 const col = h => new T.Color(h);
 
@@ -73,13 +74,16 @@ export function buildStreet(env) {
   const sheet = (draw, w = 256, h = 256) => std({ map: tex(cv(w, h, draw)), roughness: .5, alphaTest: .4, side: T.DoubleSide, emissive: 0xffffff, emissiveIntensity: .08 });
 
   /* ===== crossings, give-way marks and their signs ===== */
-  const PX = [[1805, 3175], [1780, 3205], [1925, 3140], [1945, 3165], [1810, 3370], [1845, 3380], [1905, 3335], [1950, 3335], [1345, 2865], [1335, 2893], [1440, 2815], [1475, 2823], [1385, 3000], [1420, 3010], [2690, 2580], [2765, 2595], [2710, 2485], [2945, 2470], [2985, 2790]], pt = paint(), done = [], zs = [], ys = [], o = {}, o2 = {};
-  for (const [u, v] of PX) {
-    const x = u / 4 - 672, z = v / 4 - 537.5; let b = 9, q = null; for (const p of paths) for (let s = 2; s < p.len - 2; s += 2) { p.at(s, o); const d = hypot(o.x - x, o.z - z); if (d < b) { b = d; p.at(s + 1.5, o2); const l = hypot(o2.x - o.x, o2.z - o.z); q = [o.x, o.z, (o2.x - o.x) / l, (o2.z - o.z) / l]; } }
-    if (!q || done.some(e => hypot(e[0] - q[0], e[1] - q[1]) < 5.5)) continue; done.push(q); const [cx, cz, dx, dz] = q; let e0 = 0, e1 = 0; while (e0 > -2.7 && cell(cx + dz * -(e0 - .4), cz - dx * -(e0 - .4)) & 16) e0 -= .4; while (e1 < 2.7 && cell(cx - dz * (e1 + .4), cz + dx * (e1 + .4)) & 16) e1 += .4;
-    for (let w = e0 + .45; w < e1 - .1; w += .95) pt.q(cx - dz * w, cz + dx * w, dx, dz, 2.6, .48);
-    for (const [w, s] of [[e0 - .9, -1], [e1 + .9, 1]]) { const sx = cx - dz * w - dx * 1.9, sz = cz + dx * w - dz * 1.9; if (clear(sx, sz)) zs.push([sx, sz, atan2(-dx, -dz)]); }
+  /* every arm of the two roundabouts, and the way down to Säröleden: near each point the shortest line from kerb to kerb */
+  const ARMS = [[-231.5, 247.8], [-188.9, 248.4], [-217.5, 304], [-307.8, 154.5], [-337, 184.3], [-322.3, 215.8], [-293, 203.7], [60.1, 75.1]], pt = paint(), done = [], zs = [], ys = [], o = {}, o2 = {}, xs = [];
+  for (const [x0, z0] of ARMS) { let b = null; const reach = (x, z, a, b) => { let k = 0; while (k < 20 && cell(x + a * (k + .25), z + b * (k + .25)) & 16) k += .25; return k; };
+    for (let u = -2.5; u <= 2.5; u += 1) for (let v = -2.5; v <= 2.5; v += 1) { const x = x0 + u, z = z0 + v; if (!(cell(x, z) & 16)) continue; for (let a = 0; a < PI; a += PI / 24) { const c = cos(a), s = sin(a), p = reach(x, z, c, s), q = reach(x, z, -c, -s), w = p + q + hypot(u, v) * .35; if (p < 20 && q < 20 && p + q > 4 && (!b || w < b.w)) b = { w, x: x + c * (p - q) / 2, z: z + s * (p - q) / 2, dx: s, dz: -c, hw: (p + q) / 2 }; } }
+    if (!b) continue; const { x: cx, z: cz, dx, dz, hw } = b; xs.push({ x: cx, z: cz, dx, dz, hw, ways: 2 });
+    for (let w = -hw + .45; w < hw - .1; w += .95) pt.q(cx - dz * w, cz + dx * w, dx, dz, 2.6, .48);
+    for (const s of [1, -1]) { const w = (hw + .9) * s, sx = cx - dz * w - dx * 1.9 * s, sz = cz + dx * w - dz * 1.9 * s; if (clear(sx, sz)) zs.push([sx, sz, atan2(-dx * s, -dz * s)]); }
   }
+  /* the junction by ICA has lights: see js/crossing.js */
+  for (const c of junction(cell)) { xs.push(c); for (let w = -c.hw + .45; w < c.hw - .1; w += .95) pt.q(c.x - c.dz * w, c.z + c.dx * w, c.dx, c.dz, 2.6, .48); }
   for (const p of paths) for (const g of p.rings) { p.at(g.s0 - 2, o); if (done.some(e => e.y && hypot(e[0] - o.x, e[1] - o.z) < 4)) continue; p.at(g.s0 - .5, o2); const l = hypot(o2.x - o.x, o2.z - o.z), dx = (o2.x - o.x) / l, dz = (o2.z - o.z) / l, q = [o.x, o.z]; q.y = 1; done.push(q); for (let w = -1.4; w <= 1.45; w += .56) for (const [a, b] of [[0, .38], [.16, .24], [.3, .1]]) pt.q(o.x - dz * w - dx * a, o.z + dx * w - dz * a, dx, dz, .16, b); let w = 1.6; while (w < 7 && cell(o.x - dz * w, o.z + dx * w) & 16) w += .4; w += .8; if (clear(o.x - dz * w, o.z + dx * w)) ys.push([o.x - dz * w, o.z + dx * w, atan2(-dx, -dz)]); }
   flat(pt.mesh(), white);
   const signGeo = y => join([[cyl(.03, .03, y + .75, 8, 0, (y + .75) / 2), 0x9aa0a3, 0], [box(.72, .72, .02, 0, y + .4, -.012), 0x6f7476, 0], [new T.PlaneGeometry(.74, .74).translate(0, y + .4, .035), 0xffffff, 1]]);
@@ -161,5 +165,5 @@ export function buildStreet(env) {
     const roof = Array.from({ length: 6 }, (_, i) => { const a = -1 + i / 3 + 1 / 6; return [box(4.5, .05, .34, 0, 2.62 - a * a * .16, a * .92 - .03).rotateX(0), K, 0]; });
     B.add('shelter', join([...post, ...back, ...balls, ...dots, ...roof, [box(4.5, .16, .06, 0, 2.5, .95), K, 0], [box(4.5, .16, .06, 0, 2.5, -1), K, 0], [box(4, .07, .07, 0, 2.3, -.68), K, 0], [box(4, .5, .05, 0, .36, -.68), K, 0], ...[-2, 2].flatMap(x => [[box(.05, .5, 1.3, x, .36, -.03), K, 0], [box(.02, 1.6, 1.2, x, 1.42, -.03), 0xffffff, 1]]), [box(3.95, 1.66, .02, 0, 1.44, -.68), 0xffffff, 1],
       ...[-.13, 0, .13].map(z => [box(1.5, .045, .11, 1.05, .52, -.42 + z), 0x9c8a70, 0]), [box(.06, .5, .4, .5, .27, -.42), K, 0], [box(.06, .5, .4, 1.7, .27, -.42), K, 0], [box(.03, .22, .4, .32, .62, -.42), 0xe8b81e, 0], [box(1.05, 1.3, .06, -.75, 1.5, -.6), 0x1d1c1a, 0], [new T.PlaneGeometry(.95, 1.2).translate(-.75, 1.5, -.565), 0xffffff, 2], [box(2.5, .5, .06, -.8, 2.86, .95), K, 0], [new T.PlaneGeometry(2.4, .44).translate(-.8, 2.86, .985), 0xffffff, 3], [new T.PlaneGeometry(2.4, .44).rotateY(PI).translate(-.8, 2.86, .915), 0xffffff, 3]]), [metal, glassT, sheet(g => { g.fillStyle = '#eef0ee'; g.fillRect(0, 0, 256, 320); for (let k = 0; k < 4; k++) { const x = 10 + (k % 2) * 122, y = 10 + (k > 1 ? 156 : 0); g.fillStyle = '#fff'; g.fillRect(x, y, 114, 146); g.fillStyle = k === 3 ? '#cfe0ee' : '#d9dcdc'; if (k === 3) g.fillRect(x + 6, y + 26, 102, 112); g.fillStyle = k === 3 ? '#1f5fa8' : '#1f7fc0'; g.fillRect(x, y, 114, 18); g.fillStyle = '#777'; if (k < 3) for (let i = 0; i < 11; i++) g.fillRect(x + 8, y + 28 + i * 10, 60 + (i * 37 % 38), 3); } }, 256, 320), sheet(g => { g.fillStyle = '#26231f'; g.fillRect(0, 0, 1024, 188); g.fillStyle = '#f3f1ec'; g.textBaseline = 'middle'; g.font = '600 128px "Barlow Condensed",Arial'; g.fillText('A', 40, 100); g.fillText('Brottkärrsmotet', 170, 100, 780); }, 1024, 188)], shel, rail({ mass: 3, drag: .8, dist: 260 })); }
-  return { shopList, stops, shopMat, front, shop, board, wallOf, onWall, crossings: zs.length, yields: ys.length, pizza: null };
+  return { shopList, stops, xs, shopMat, front, shop, board, wallOf, onWall, crossings: zs.length, yields: ys.length, pizza: null };
 }

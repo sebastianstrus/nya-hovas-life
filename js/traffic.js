@@ -20,7 +20,7 @@ function makePath(def, env, idx) {
   const at = (d, o) => { d = clamp(d, 0, len - .01); const i = seek(d), f = (d - s[i]) / (s[i + 1] - s[i] || 1); o.x = x[i] + (x[i + 1] - x[i]) * f; o.z = z[i] + (z[i + 1] - z[i]) * f; o.v = vmax[i]; return o; };
   // roundabouts on the way: give-way point, and where the car leaves the ring (for the indicator)
   const rings = def.e.map(([m, c]) => { const [cx, cz, r] = env.rings[c], o = {}; let s0 = m * 1; const near = d => { at(d, o); return hypot(o.x - cx, o.z - cz) < r + 2.2; }; while (s0 > 5 && near(s0)) s0--; let s1 = s0 + 3; while (s1 < len && near(s1)) s1++; return { c, cx, cz, r, s0, s1 }; });
-  return { x, z, s, len, a0: atan2(x[min(n - 1, 4)] - x[0], z[min(n - 1, 4)] - z[0]), at, deck, rings, n: def.n, idx, halts: def.halts, turn: def.turn };
+  return { x, z, s, len, a0: atan2(x[min(n - 1, 4)] - x[0], z[min(n - 1, 4)] - z[0]), at, deck, rings, n: def.n, idx, halts: def.halts, turn: def.turn, slow: def.v < 11 };
 }
 
 export function createTraffic(env) {
@@ -89,10 +89,11 @@ export function createTraffic(env) {
     const p = t.path; p.at(t.s, o1); let want = o1.v * t.f;
     if (ready && (frame + t.i) % 3 === 0) look(t);
     if (t.gap < 99) want = min(want, t.gap < 1.6 ? 0 : sqrt(max(0, t.gap - 1.4) * 5.2));
+    /* lights, and people at a zebra */ const line = ready && api.halt ? api.halt(t) : 99; if (line < 99) want = min(want, line < .7 ? 0 : sqrt(line * 3.6)); t.line_ = line < 1.5;
     if (t.kind === 'bus') { if (t.stop > 0) { t.stop -= dt; want = 0; } else for (const q of p.halts || env.busStops(p)) { const d = q - t.s; if (d > .4 && d < 30 && t.last !== q) { want = min(want, sqrt(d * 2.6)); if (d < 1.2) { t.stop = 7; t.last = q; } } } }
     const far = hypot(t.ox, t.oz); if (far > .6) want = min(want, 4.5);
     const acc = clamp((want - t.cv) * 2.4, -8.5, t.kind === 'bus' ? 1.3 : 2.6); t.cv = max(0, t.cv + acc * dt); if (want < .1 && t.cv < .25) t.cv = 0;
-    if (p.turn && mesh.bus) { const q = t.s < p.turn - 1 ? 0 : 1; if (q !== t.line) { t.line = q; const a = mesh.bus.geometry.attributes.ln; a.setX(slots[t.i], q); a.needsUpdate = true; } } t.brake = acc < -.7 || t.cv < .3 && want < .3 ? 1 : 0; t.wait = t.cv < .4 && !t.stop ? t.wait + dt : 0;
+    if (p.turn && mesh.bus) { const q = t.s < p.turn - 1 ? 0 : 1; if (q !== t.line) { t.line = q; const a = mesh.bus.geometry.attributes.ln; a.setX(slots[t.i], q); a.needsUpdate = true; } } t.brake = acc < -.7 || t.cv < .3 && want < .3 ? 1 : 0; t.wait = t.cv < .4 && !t.stop && !t.line_ ? t.wait + dt : 0;
     if (t.pl && t.wait > 2.4) { t.honk -= dt; if (t.honk <= 0) { t.honk = 3 + rnd() * 4; onHonk(t); } }
     /* a knot at a roundabout that does not loosen: one of them drives on elsewhere, unless somebody is close enough to see it go */
     if (!t.pl && t.wait > (t.kind === 'bus' ? 70 : 40) && !api.follow) { const e = env.eye(); if (hypot(t.x - e.x, t.z - e.z) > 110 && !folk.some(p => hypot(p.x - t.x, p.z - t.z) < 110)) { t.wait = 0; t.gap = 99; onward(t); return; } }
