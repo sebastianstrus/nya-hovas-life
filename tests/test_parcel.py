@@ -12,7 +12,7 @@ with sync_playwright() as p:
   E("g.SKYW.choose({t:'day',w:'clear'});g.begin('walk');run(4)")
   r=E("const o=[];for(let t=.5;t<38;t+=1)for(let q=.5;q<4.4;q+=.5){const v=g.cell(...KA(t,q));if(!(v&240))o.push([t,q,v])}return o");ok('no grass before the house',not r,r[:5])
   r=E("const o=[];for(let t=1;t<38;t+=2){at(...KA(t,1.2),0);me.h=Math.atan2(1,-.05);W.yaw=me.h;g.K.KeyW=1;run(90);g.K.KeyW=0;const u=(me.x+292.08)*.9986+0;if(me.x>KA(t,-1.35)[0]+0)o.push([t,me.x,me.z])}return o");ok('nobody walks through the wall',not r,r[:4])
-  r=E("const b=MO.bikes[6],k=KA(12.3,4.15);return[MO.bikes.length,Math.hypot(b.x-k[0],b.z-k[1]),g.cell(b.x,b.z)&144]");ok('the seventh motorbike stands in the bay',r[0]==7 and r[1]<.3 and not r[2],r)
+  r=E("const b=MO.bikes[6],k=KA(12.3,4.15);return[MO.bikes.length,Math.hypot(b.x-k[0],b.z-k[1]),g.cell(b.x,b.z)&144]");ok('the seventh motorbike stands in the bay',r[0]==12 and r[1]<.3 and not r[2],r)
   r=E("const b=MO.bikes[6];at(b.x-.95,b.z,1.5);run(3);const k=W.find()?.k;W.act();run(3);const on=[MO.on,MO.k,MI.cur];g.K.KeyW=1;run(50);g.K.KeyW=0;const v=Math.hypot(c.vx,c.vz);c.vx=c.vz=0;run(2);MO.stop();run(3);MO.bring(6);return[k,on,v,MO.on]");ok('and can be ridden without a mission',r[0]=='moto' and r[1]==[True,6,None] and r[2]>5 and not r[3],r)
   r=E("return talk('post')");code=''.join(ch for ch in r[1][1] if ch.isdigit());ok('Torbjörn tells the code',r[0]=='post' and len(code)==4 and 'Torbj' in r[1][0],r);shot('pa_talk')
   r=E("return[MI.goal.w,MI.goal.x,MI.goal.z,MO.bikes[6].x,MO.bikes[6].z,MI.cur.code]");run0=r;E("run(2)");r=E("return[MI.goal.w,MI.goal.x-MO.bikes[6].x,MI.cur.code]");ok('first the motorbike','motorbike' in r[0] and abs(r[1])<.1 and r[2]==code,r)

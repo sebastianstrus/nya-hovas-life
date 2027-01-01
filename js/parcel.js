@@ -24,7 +24,7 @@ export function createParcel(K) {
   const code = () => Array.from({ length: 4 }, () => 1 + floor(random() * 9)).join(''); let next = code();
   const say0 = X.say; X.say = id => { if (id !== 'post') return say0(id); next = code(); const L = say0('post'); return L; }; X.args = { post: () => next.split('').join(' ') };
   const P = () => PAKET.x == null ? { x: -80, z: 495, y: height(-80, 495), ry: 0 } : PAKET, clock = t => `${floor(t / 60)}:${String(floor(t % 60)).padStart(2, '0')}`;
-  const bikes = () => W.moto.bikes, bike = () => { const L = bikes(), b = L[BIKE_NO]; if (!b.rid) return b; let r = null, d = 1e9; for (const p of L) if (!p.rid) { const e = hypot(p.x - me.x, p.z - me.z); if (e < d) { d = e; r = p; } } return r; }, near = () => { let r = null, d = 1e9; for (const p of bikes()) if (!p.rid) { const e = hypot(p.x - me.x, p.z - me.z); if (e < d) { d = e; r = p; } } return r; };
+  const bikes = () => W.moto.bikes.filter(p => !p.quad), bike = () => { const L = bikes(), b = L[BIKE_NO]; if (!b.rid) return b; let r = null, d = 1e9; for (const p of L) if (!p.rid) { const e = hypot(p.x - me.x, p.z - me.z); if (e < d) { d = e; r = p; } } return r; }, near = () => { let r = null, d = 1e9; for (const p of bikes()) if (!p.rid) { const e = hypot(p.x - me.x, p.z - me.z); if (e < d) { d = e; r = p; } } return r; };
 
   /* the screen: nine keys and a nought, four digits */
   const pad = q => { const t = e_('po'), h = el('h3', '', t.q), p = el('p', '', t.type), f = el('div', 'f keys'), r = el('div', 'r'), note = el('div', 'note', t.note(q.code)), see = el('button', '', t.see); let s = ''; const shown = el('div', 'dig', '– – – –'), draw = () => { shown.textContent = [0, 1, 2, 3].map(i => s[i] || '–').join(' '); };

@@ -99,6 +99,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/skall.js` | Hovåsmotet with its four slip roads and the bridge, and the houses on Skalldalsvägen |
 | `js/skallrow.js` | The long black row on Skalldalsvägen: garage and balconies in front, twelve front doors at the back |
 | `js/airfield.js`, `js/plane.js` | Nya Hovås flygplats in the wood south of Oxsjön, and its five aeroplanes: how they look, fly and sound (`js/heli.js` keeps all flying machines) |
+| `js/skog.js`, `js/quad.js`, `js/ridequad.js` | Hovås Quadpark north of Oxsjön: the track of 4.2 km with everything that stands along it, the five quads (driven by `js/moto.js`), and Freja's lap |
 | `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/parcel.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
 | `js/street.js`, `js/interior.js`, `js/balcony.js` | Shopfronts, shop interiors, street furniture and balconies |
@@ -144,6 +145,7 @@ python3 tests/test_row.py          # two oars, circles with one, and the parents
 python3 tests/test_folk_drive.py   # people on foot stay in the street while I drive, ride or fly
 python3 tests/test_parcel.py       # Klåvavägen 70, its motorbike and the very important parcel
 python3 tests/test_plane.py        # the airfield, its five aeroplanes and Einar's thirty rings
+python3 tests/test_quad.py         # the quad park, its track, its five quads and Freja's lap
 python3 tests/test_outdoor.py      # the two missions there: sausages and archery
 python3 tests/test_errands.py      # the seven missions from the ride to the maths rocket, and greetings by time of day
 python3 tests/test_ears_air.py     # cat ears for all to see, helicopters that cannot fly through each other
