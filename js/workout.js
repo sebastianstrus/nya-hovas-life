@@ -45,7 +45,7 @@ export function createWorkout({ S, std, touch, W, F, gym, lang, say, tone, chime
 
   /* ---- being held by an exercise ---- */
   const put = (x, z, y = 0) => { const w = toW(x, z); me.x = w[0]; me.z = w[1]; me.y = FY + y; me.air = me.vy = me.kx = me.kz = 0; }, pose = k => { if ((me.mv?.k || '') !== (k || '')) P.pose(k || null); }, look = (a, p) => { W.yaw = a; W.pitch = p; W.snap(); };
-  const hold = (id, tap) => { gym.eyes = false; me.ride = false; me.fix = { id, tap, ky: 0, v: 0 }; }, free = () => { if (!me.fix || me.fix.id === 'bow' || me.fix.id === 'row') return; me.fix = null; wog.hidden = true; pose(null); me.v = 0; };
+  const hold = (id, tap) => { gym.eyes = false; me.ride = false; me.fix = { id, tap, gym: true, ky: 0, v: 0 }; }, free = () => { if (!me.fix || /* held by something else: the bow, a boat, a parachute */ !me.fix.gym) return; me.fix = null; wog.hidden = true; pose(null); me.v = 0; };
   const at = (x, z) => { const w = toW(x, z); return hypot(w[0] - me.x, w[1] - me.z); };
 
   /* ---- Sebastian walks to the bench and back ---- */
