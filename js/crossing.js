@@ -31,7 +31,7 @@ export function createCrossings({ S, std, tex, cv, put, gy, cell, rdAt, xs, path
   const near = (x, z, d) => (H.get(key(x, z)) || []).some(c => hypot(c.x - x, c.z - z) < c.hw + d);
   /* how gladly somebody walks here; 0: not at all. The answer never changes, so it is kept */
   const memo = new Map(); X.cost = (x, z) => { const k = (floor(x * 2) + 4000) * 8192 + floor(z * 2) + 4000; let c = memo.get(k); if (c === undefined) memo.set(k, c = cost(x, z)); return c; };
-  const cost = (x, z) => { const k = cell(x, z); if (k & 128) return 0; if (k & 16) return X.zone(x, z) ? 1.5 : X.main(x, z) ? 0 : 14; if (k & 32) return 1; const r = rdAt(x, z); if (r < 7 && isle(x, z)) return near(x, z, 7) ? 2 : 0; /* not right on the kerb either */ for (const [a, b] of r < 3 ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : []) if (X.main(x + a, z + b) && !X.zone(x + a, z + b)) return 2.1; return k & 64 ? 1.5 : r < 4.6 ? 1.3 : 5; };
+  const cost = (x, z) => { const k = cell(x, z); if (k & 128) return 0; if (k & 16) return X.zone(x, z) ? 1.5 : X.main(x, z) ? 0 : 14; if (k & 32) return 1; const r = rdAt(x, z); if (r < 7 && isle(x, z)) return near(x, z, 7) ? 2 : 0; /* not right on the kerb either */ for (const [a, b] of r < 3 ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : []) if (X.main(x + a, z + b) && !X.zone(x + a, z + b)) return 2.1; return k & 64 ? r < 5 ? 1.1 : 1.5 : r < 4.6 ? 1.3 : 5; };
 
   /* ---- the lights ---- */
   const now = () => ((base + clock) % CYC.T + CYC.T) % CYC.T; X.now = now;

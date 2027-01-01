@@ -101,6 +101,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/airfield.js`, `js/plane.js` | Nya Hovås flygplats in the wood south of Oxsjön, and its five aeroplanes: how they look, fly and sound (`js/heli.js` keeps all flying machines) |
 | `js/skog.js`, `js/quad.js`, `js/ridequad.js` | Hovås Quadpark north of Oxsjön: the track of 4.2 km with everything that stands along it, the five quads (driven by `js/moto.js`), and Freja's lap |
 | `js/crossing.js` | Where people cross: the zebras, the signalled junction by ICA, when a walker may step off the kerb and when a car has to stop |
+| `js/bassas.js` | The two bus stops called Bassås on Billdalsvägen |
 | `js/jump.js` | Carl's jump from the third helicopter at the airfield: the way up, the free fall, the parachute and the cross |
 | `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/parcel.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
