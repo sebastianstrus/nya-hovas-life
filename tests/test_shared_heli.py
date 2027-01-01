@@ -33,6 +33,9 @@ with sync_playwright() as p:
   ev(B,"W.car={x:me.x,z:me.z,y:me.y,h:0};W.enter()");run(6);r=ev(B,L);ok('from a car the beam is seen too, and the car has its own lamp back',r[0] and r[1] and not r[2],r)
   ev(A,"H.x=-30;H.z=200;H.y=g.height(-30,200);H.settle();H.stop();H.homes[1]={...H.PADS[1]}");run(12);r=ev(B,"let n=0;g.S.traverse(q=>{if(q.isSpotLight)n++});return[H.others.size,n]");ok('gone when he has landed',r[0]==0 and r[1]>=1,r)
   for q in G:ev(q,"g.SKYW.choose({t:'day',w:'clear'});if(!W.on)W.leave()")
+  # an aeroplane: the other sees the right one fly, and finds it where it was left
+  ev(A,"H.start(4);H.place(900,120,300,1);H.vx=30;H.vz=20");run(20);r=ev(B,"const o=[...H.others.values()][0],p=[...P.pals.values()][0];return[!!o?.plane,o?.k,p.kv,p.m,H.crafts[4].G.visible,Math.hypot(p.x-o.G.position.x,p.z-o.G.position.z)<40]");ok('a friend in a plane',r==[True,4,4,'h',False,True],r)
+  ev(A,"const q=H.PADS[4];Object.assign(H,{x:q.x+20,z:q.z-30,y:q.y,h:.4});H.settle();H.stop()");run(20);r=ev(B,"const q=H.homes[4],p=H.PADS[4];return[q.x-p.x,q.z-p.z,H.others.size]");ok('the plane stands where he left it, for both',abs(r[0]-20)<.1 and abs(r[1]+30)<.1 and r[2]==0,r)
   C=join('Maja');run(20);r=ev(C,'return[H.homes[0].x,H.homes[0].z,H.homes[1].x]');ok('who comes later sees it there too',abs(r[0]+200)<.1 ,r)
   ev(C,'H.call(0)');run(8);ok('called back: all see it come',ev(A,'return !!H.coming[0]') and ev(B,'return !!H.coming[0]'));run(330);r=[ev(g,'return[H.homes[0].x,H.homes[0].z,!!H.coming[0]]') for g in G];ok('and land',all(q==r[0] and not q[2] and abs(q[1]-713.4)<1 for q in r),r)
   print('state bytes',ev(A,'return JSON.stringify(H.told()).length'));b.close()
