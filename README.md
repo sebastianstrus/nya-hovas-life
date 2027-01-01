@@ -103,6 +103,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/crossing.js` | Where people cross: the zebras, the signalled junction by ICA, when a walker may step off the kerb and when a car has to stop |
 | `js/bassas.js` | The two bus stops called Bassås on Billdalsvägen |
 | `js/krog.js` | The upper end of Krogabäcksvägen: kerbs, footway and parking along the street |
+| `js/thrift.js` | Phones: smaller pictures and shapes, nothing kept twice, so that the browser does not close the page |
 | `js/jump.js` | Carl's jump from the third helicopter at the airfield: the way up, the free fall, the parachute and the cross |
 | `js/missions.js`, `js/jobs.js`, `js/errands.js`, `js/outdoor.js`, `js/parcel.js`, `js/treasure.js`, `js/workout.js` | The missions, their prizes and the progress page |
 | `js/places.js`, `js/civic.js`, `js/school.js` | Landmark buildings, schools and preschools |
@@ -151,6 +152,7 @@ python3 tests/test_parcel.py       # Klåvavägen 70, its motorbike and the very
 python3 tests/test_plane.py        # the airfield, its five aeroplanes and Einar's thirty rings
 python3 tests/test_cross.py        # passers-by, zebras and the lights by ICA
 python3 tests/test_krog.py         # Krogabäcksvägen up to Uggleberget
+python3 tests/test_memory.py       # how much memory the game takes on a phone
 python3 tests/test_jump.py         # Carl's helicopter and the parachute jump
 python3 tests/test_quad.py         # the quad park, its track, its five quads and Freja's lap
 python3 tests/test_outdoor.py      # the two missions there: sausages and archery

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import{createFX}from'./fx.js';
 import{createTraffic}from'./traffic.js';
-import{createBreakables}from'./breakables.js';import{createCrossings}from'./crossing.js';import{krogLine}from'./krog.js';import{createBassas}from'./bassas.js';import{join as joinG}from'./street.js';
+import{createBreakables}from'./breakables.js';import{createCrossings}from'./crossing.js';import{krogLine}from'./krog.js';import{small,thrift}from'./thrift.js';import{createBassas}from'./bassas.js';import{join as joinG}from'./street.js';
 import{buildStreet,glaze,shopU}from'./street.js';
 import{createGrass}from'./grass.js';
 import{busModel}from'./bus.js';
@@ -46,7 +46,7 @@ setLang(lang);const prog=async(p,t)=>{loadI=t;$('bar').firstElementChild.style.w
 /* ---------- renderer, sky, light ---------- */
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
 R.toneMapping=T.ACESFilmicToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-let ratio=min(devicePixelRatio||1,1.75);const FX=createFX(R,{ao:!touch}),litMats=[];let fxOn=true;/* changing the size of the canvas wipes it, so it waits until the next picture is ready to be drawn (see `size`) */
+let ratio=min(devicePixelRatio||1,1.75);const FX=createFX(R,{ao:!touch,samples:touch?2:4}),litMats=[];let fxOn=true;/* changing the size of the canvas wipes it, so it waits until the next picture is ready to be drawn (see `size`) */
 let fit=null;const draw=()=>{if(fit){const[w,h]=fit,q=R.getSize(new T.Vector2());fit=null;if(R.getPixelRatio()!=ratio||q.x!=w||q.y!=h){R.setPixelRatio(ratio);R.setSize(w,h,false)}}J&&J.draw();W&&W.pack();W&&W.P.face(R);if(GYM)GYM.window();if(!fxOn)return R.render(S,cam);try{FX.render(S,cam,GYM&&GYM.on?0:SKYW.amount(),H&&H.on?H.blur:J&&J.on?J.blur:0,J&&J.on?J.wet:0,time%600)}catch(e){console.warn(e);fxOn=false;R.setRenderTarget(null);R.autoClear=R.shadowMap.autoUpdate=true;R.render(S,cam)}};
 const S=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.4,2600);
 S.fog=new T.FogExp2(0xe8b48c,.0021);
@@ -87,7 +87,7 @@ gl_FragColor=vec4(c,1.);
 }`});
 const sky=new T.Mesh(new T.SphereGeometry(1000,32,20),skyMat);sky.frustumCulled=false;sky.renderOrder=-10;S.add(sky);
 const hemi=new T.HemisphereLight(0xffffff,0x6b6a4d,1);S.add(hemi);
-const sun=new T.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(touch?2048:4096,touch?2048:4096);
+const sun=new T.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(touch?1536:4096,touch?1536:4096);
 {const c=sun.shadow.camera;c.left=c.bottom=-75;c.right=c.top=75;c.near=10;c.far=420}sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;S.add(sun,sun.target);
 const nightMats=[];let night=false,SKYW=null;
 const company=()=>!!(W&&W.P.pals.size);
@@ -105,7 +105,7 @@ const cv=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h
 const drawn=new Map(),keep=(c,t)=>{if(!touch)return t;(drawn.get(c)||drawn.set(c,new Set()).get(c)).add(t);const cl=t.clone;t.clone=function(){return keep(c,cl.call(this))};return t};
 const slim=c=>{const a=c.width*c.height;if(!touch||a<6e5||a>1.8e6)return c;const k=sqrt(4.6e5/a),d=cv(round(c.width*k/4)*4,round(c.height*k/4)*4,(g,w,h)=>{g.imageSmoothingQuality='high';g.drawImage(c,0,0,w,h)});c.width=c.height=0;return d};
 function settle(){if(!touch)return;const used=new Set(),see=t=>{if(t&&t.isTexture&&!t.isRenderTargetTexture&&t.image)used.add(t)};S.traverse(o=>{for(const m of[].concat(o.material||[])){for(const k in m)see(m[k]);if(m.uniforms)for(const k in m.uniforms)see(m.uniforms[k].value)}});for(const[c,L]of drawn){if(c===lampC||![...L].some(t=>used.has(t)))continue;for(const t of L){t.needsUpdate=t.version==0;R.initTexture(t)}c.width=c.height=0}drawn.clear()}
-const tex=(c,srgb=true)=>{c=slim(c);const t=keep(c,new T.CanvasTexture(c));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;return t};
+const tex=(c,srgb=true)=>{c=slim(c);if(touch&&srgb)c=small(c);const t=keep(c,new T.CanvasTexture(c));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=T.SRGBColorSpace;return t};
 const noiseCv=(s,base,amp,dots)=>cv(s,s,(g)=>{const d=g.createImageData(s,s);for(let i=0;i<s*s;i++){const v=base+(rnd()-.5)*amp;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=v;d.data[i*4+3]=255}g.putImageData(d,0,0);
  for(let i=0;i<dots;i++){g.fillStyle=`rgba(${rnd()<.5?'0,0,0':'255,255,255'},${rnd()*.09})`;g.beginPath();g.arc(rnd()*s,rnd()*s,rnd()*s*.09,0,7);g.fill()}});
 const std=(o)=>new T.MeshStandardMaterial({roughness:.9,...o});
@@ -212,7 +212,7 @@ const seg=(a,b,c,d,y0=-1,y1=99,o)=>put({a,b,c,d,y0,y1,...o},a,b,c,d),post=(x,z,r
 /* ---------- ground ---------- */
 await prog(22,1);
 const land=[[70,92,48],[118,132,78],[132,128,104],[128,156,72],[152,150,112],[128,132,74],[62,110,140]];
-const photo=i=>{const q=touch?cv(2304,1843,(g,w,h)=>{g.imageSmoothingQuality='high';g.drawImage(i,0,0,w,h)}):i,t=touch?keep(q,new T.Texture(q)):i&&new T.Texture(i);t.colorSpace=T.SRGBColorSpace;t.anisotropy=touch?4:12;t.needsUpdate=true;return t};
+const photo=(i,W=2304)=>{const q=touch?cv(W,round(W*.8),(g,w,h)=>{g.imageSmoothingQuality='high';g.drawImage(i,0,0,w,h)}):i,t=touch?keep(q,new T.Texture(q)):i&&new T.Texture(i);t.colorSpace=T.SRGBColorSpace;t.anisotropy=touch?4:12;t.needsUpdate=true;return t};
 const gt=photo(groundImg);
 const grassD=tex(cv(512,512,g=>{g.fillStyle='#808080';g.fillRect(0,0,512,512);for(let i=0;i<9000;i++){const v=70+rnd()*130|0;g.strokeStyle=`rgba(${v},${v},${v*.9|0},.5)`;g.lineWidth=1+rnd()*1.5;const x=rnd()*512,y=rnd()*512;g.beginPath();g.moveTo(x,y);g.lineTo(x+rnd()*10-5,y-4-rnd()*11);g.stroke()}}),false);
 const turfT=tex(cv(1024,1024,g=>{g.fillStyle='#5c6a34';g.fillRect(0,0,1024,1024);for(let i=0;i<26000;i++){const h=62+rnd()*34,l=17+rnd()*30;g.strokeStyle=`hsl(${h},${28+rnd()*22}%,${l}%)`;g.lineWidth=1+rnd()*1.6;const x=rnd()*1024,y=rnd()*1024,a=rnd()*6.283,q=8+rnd()*16;for(const[u,v]of[[0,0],[1024,0],[-1024,0],[0,1024],[0,-1024]])if(x+u>-30&&x+u<1054&&y+v>-30&&y+v<1054){g.beginPath();g.moveTo(x+u,y+v);g.lineTo(x+u+cos(a)*q,y+v+sin(a)*q);g.stroke()}}}));
@@ -307,7 +307,7 @@ function facade(kind){const w=512,h=512,n=4,s=w/n,mk=()=>{const c=cv(w*FQ,h*FQ,g
  if(kind==8)for(let x=0;x<w;x+=21){const u=rnd()*.25;g.fillStyle='#7c4526';g.fillRect(x,0,7,h);g.fillStyle=sh(u);g.fillRect(x,0,7,h);g.fillStyle='rgba(255,190,130,.35)';g.fillRect(x,0,2,h);r.fillStyle='rgb(0,200,0)';r.fillRect(x,0,7,h);e.fillStyle='#000';e.fillRect(x,0,7,h)}
  if(kind==7||kind==8)for(let j=0;j<n;j++){g.fillStyle=kind==7?'#c89a34':'#5e3219';g.fillRect(0,j*s,w,s*.07)}
  const rt=tex(ro,false),m=std({map:tex(col),emissiveMap:tex(em),emissive:0xffffff,emissiveIntensity:0,roughnessMap:rt,metalnessMap:rt,roughness:1,metalness:1,vertexColors:true,side:T.DoubleSide});if(kind==3)glaze(m);else nightMats.push([m,.95]);return m}
-const wallM=[0,1,2,3,4,5,6,7,8,9].map(facade),plainM=std({map:concr.clone(),vertexColors:true,side:T.DoubleSide,roughness:.85}),photoM=std({map:photo(roofImg),side:T.DoubleSide,roughness:.78});plainM.map.repeat.set(1,1);
+const wallM=[0,1,2,3,4,5,6,7,8,9].map(facade),plainM=std({map:concr.clone(),vertexColors:true,side:T.DoubleSide,roughness:.85}),photoM=std({map:photo(roofImg,1536),side:T.DoubleSide,roughness:.78});plainM.map.repeat.set(1,1);
 const tileM=std({side:T.DoubleSide,vertexColors:true,roughness:.85,map:tex(cv(256,256,g=>{for(let j=0;j<8;j++)for(let i=0;i<8;i++){const v=170+((i*7+j*13)%5)*9;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(i*32,j*32,32,32);const q=g.createLinearGradient(i*32,0,i*32+32,0);q.addColorStop(0,'rgba(0,0,0,.45)');q.addColorStop(.35,'rgba(255,255,255,.25)');q.addColorStop(1,'rgba(0,0,0,.3)');g.fillStyle=q;g.fillRect(i*32,j*32,32,32);g.fillStyle='rgba(0,0,0,.4)';g.fillRect(i*32,j*32+27,32,5)}}))});tileM.map.wrapS=tileM.map.wrapT=T.RepeatWrapping;const PL=10,PH=11,PT=12,mats=[...wallM,plainM,photoM,tileM];
 const CH=170,chunks=new Map(),chunk=(x,z)=>{const k=floor((x-X0)/CH)+','+floor((z-Z0)/CH);let c=chunks.get(k);c||chunks.set(k,c=mats.map(()=>({p:[],n:[],u:[],c:[]})));return c};
 const V=(b,p,n,u,c,k=1)=>{b.p.push(p[0],p[1],p[2]);b.n.push(...n);b.u.push(...u);b.c.push(c.r*k,c.g*k,c.b*k)};
@@ -728,7 +728,7 @@ REC=createRecords({lang:()=>lang,say,tell:a=>W.P.act(a),win:()=>MI,still:!!windo
 const warm=async()=>{const hid=[],lamps_=[];try{GYM.ready();await tick();J.build();world();await tick();S.updateMatrixWorld();await FX.compile(S,cam);
 S.traverse(o=>{if(o.isLight){let v=true;for(let p=o;p;p=p.parent)v=v&&p.visible;lamps_.push([o,o.visible,v])}});S.traverse(o=>{if(!o.isLight&&(!o.visible||o.frustumCulled)){hid.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false}});for(const[o,,v]of lamps_)o.visible=v;draw()}
 catch(e){console.warn(e)}for(const[o,v,f]of hid){o.visible=v;o.frustumCulled=f}for(const[o,v]of lamps_)o.visible=v;await tick()};
-if(!touch&&(!window.__still||window.__warm)){await prog(96,5);await warm()}TINY.gather();$('bar').hidden=true;ROOMS.ready();
+if(!touch&&(!window.__still||window.__warm)){await prog(96,5);await warm()}TINY.gather();if(touch)thrift(S);$('bar').hidden=true;ROOMS.ready();
 /* Back after losing the picture or a crash: carry on at the same spot, with lighter graphics from then on */
 {const b=mem('nhBack')||mem('nhBeat');mem('nhBack',null);mem('nhBeat',null);if(b&&Date.now()-b.t<9e4&&[b.x,b.z,b.h].every(Number.isFinite)){while(LV.length>1)LV.shift()();size();const at=b.car||[b.x,b.z,b.h];begin('free');place({x:at[0],z:at[1],dx:sin(at[2]),dz:cos(at[2])});ch=c.h;pose(1);if(b.on)W.leave([b.x,b.z,b.h])}}
 if(!window.__still)requestAnimationFrame(loop);
