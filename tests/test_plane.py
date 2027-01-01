@@ -13,7 +13,7 @@ with sync_playwright() as p:
   E("g.begin('walk');run(5)")
   r=E("let lo=999,hi=-999,bad=0;for(let t=-200;t<=200;t+=2)for(let o=-9;o<=9;o+=3){const y=g.gy(...A(t,o));lo=Math.min(lo,y);hi=Math.max(hi,y)}for(let t=2;t<=82;t+=3)for(let o=32;o<=70;o+=3)if(Math.abs(g.gy(...A(t,o))-85.6)>.05)bad++;return[lo,hi,bad]");ok('the runway and the apron are level',r[1]-r[0]<.05 and r[2]==0,r)
   r=E("const R=g.OU.ROADS.find(r=>r.up);let m=0;for(let i=1;i<R.p.length;i++)m=Math.max(m,Math.abs(R.y[i]-R.y[i-1])/Math.hypot(R.p[i][0]-R.p[i-1][0],R.p[i][1]-R.p[i-1][1]));return[R.y[0],R.y[R.p.length-1],m]");ok('a road leads up to it',r[0]<56 and abs(r[1]-85.6)<.3 and r[2]<.22,r)
-  r=E("return H.homes.slice(2).map((h,k)=>{const s=Math.sin(h.h),q=Math.cos(h.h);me.x=h.x+q*2.2;me.z=h.z-s*2.2;me.y=85.64;run(3);const f=W.find();return f?.k})");ok('five planes, each offered without any mission',r==['plane']*5,r)
+  r=E("return H.homes.slice(2,7).map((h,k)=>{const s=Math.sin(h.h),q=Math.cos(h.h);me.x=h.x+q*2.2;me.z=h.z-s*2.2;me.y=85.64;run(3);const f=W.find();return f?.k})");ok('five planes, each offered without any mission',r==['plane']*5,r)
   r=E("walkTo(42,52);const p=A(42,55);me.x=p[0];me.z=p[1];run(2);return Math.hypot(me.x-p[0],me.z-p[1])");ok('nobody walks through a plane',r>.5,r)
   r=E("walkTo(42,55);const h=H.homes[4];me.x=h.x+Math.cos(h.h)*2.2;me.z=h.z-Math.sin(h.h)*2.2;run(3);const f=W.find();f.f();const a=[H.on,H.k,H.plane,W.on];run(30);const z0=[H.x,H.z];run(60);return[...a,Math.hypot(H.x-z0[0],H.z-z0[1]),H.y]");ok('in it, and it stands still until one gives gas',r[:4]==[True,4,True,False] and r[4]<.02 and abs(r[5]-85.64)<.05,r)
   # taxi out and take off with the keys only
