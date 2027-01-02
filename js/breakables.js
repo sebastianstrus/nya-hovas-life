@@ -8,10 +8,10 @@ export function createBreakables({ S, height, put, onBreak, max: LIMIT = 70 }) {
   const V = new T.Vector3(), W = new T.Vector3(), R = new T.Vector3(), I = new T.Vector3(), Q = new T.Quaternion(), M = new T.Matrix4(), M2 = new T.Matrix4(), ONE = new T.Vector3(1, 1, 1), AX = new T.Vector3();
 
   /* list: {m: Matrix4 placing the unit mesh, c: centre [x,y,z], half: [hx,hy,hz], col: collider, colour} */
-  function add(kind, geo, mat, list, { mass = 1, drag = .94, dist = 260, shadow = true, chunk = 110, sound = 'wood', push = 0 } = {}) {
+  function add(kind, geo, mat, list, { mass = 1, drag = .94, dist = 260, shadow = true, chunk = 110, sound = 'wood', push = 0, user = null } = {}) {
     const groups = new Map(); for (const e of list) { const k = floor(e.c[0] / chunk) + ',' + floor(e.c[2] / chunk); (groups.get(k) || groups.set(k, []).get(k)).push(e); }
     for (const g of groups.values()) {
-      const mesh = new T.InstancedMesh(geo, mat, g.length); mesh.castShadow = shadow; mesh.receiveShadow = true;
+      const mesh = new T.InstancedMesh(geo, mat, g.length); mesh.castShadow = shadow; mesh.receiveShadow = true; if (user) Object.assign(mesh.userData, user);
       g.forEach((e, i) => { mesh.setMatrixAt(i, e.m); if (e.colour != null) mesh.setColorAt(i, e.colour.isColor ? e.colour : new T.Color(e.colour)); const id = items.length; items.push({ id, kind, mesh, i, m: e.m, c: e.c, half: e.half, yaw: e.yaw || 0, mass, drag, sound, push, col: null, hit: 0, need: e.need ?? 2.6 });
         const q = e.col, o = items[id]; if (q && push) { o.home = [q[0], q[1]]; o.col = { x: q[0], z: q[1], r: q[2], y: e.c[1] - 1, brk: id }; o.lay = () => put(o.col, o.col.x - q[2], o.col.z - q[2], o.col.x + q[2], o.col.z + q[2]); o.lay(); } else if (q) q.length === 4 ? put({ a: q[0], b: q[1], c: q[2], d: q[3], y0: e.c[1] - 2.2, y1: e.c[1] + 2, brk: id }, q[0], q[1], q[2], q[3]) : put({ x: q[0], z: q[1], r: q[2], y: e.c[1] - 1, brk: id }, q[0] - q[2], q[1] - q[2], q[0] + q[2], q[1] + q[2]); });
       mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 25; S.add(mesh); batches.push({ mesh, c: mesh.boundingSphere.center.clone(), dist });
