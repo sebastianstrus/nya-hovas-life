@@ -5,6 +5,7 @@ import * as T from 'three';
 import { join } from './street.js';
 import { toW, toL, DOOR, FY, SEB, TH } from './gym.js';
 import { cadence } from './folk.js';
+import { dry } from './weather.js';
 const { sin, cos, abs, min, max, hypot, atan2, round, ceil, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => atan2(sin(a), cos(a));
 const el = (c, t = 'div') => { const e = document.createElement(t); if (c) e.className = c; return e; };
 
@@ -26,7 +27,8 @@ const REPS = 10, KG = [40, 50, 60], NF = 6, SECS = 60, BENCH = { x: -1.8, z: 2.8
 /* how fast the belt wants you, one number for every ten seconds */
 const PLAN = [.3, .48, .4, .66, .52, .84], WIN = .13;
 
-export function createWorkout({ S, std, touch, W, F, gym, lang, say, tone, chime, burst, bubble, height, win, mission }) {
+export function createWorkout({ S, std: std0, touch, W, F, gym, lang, say, tone, chime, burst, bubble, height, win, mission }) {
+  const std = o => dry(std0(o));
   const me = W.me, P = W.P, t_ = () => WT[lang()], X = { NF, SECS, REPS }, seb = gym.seb; let q = null, T1 = 0, linger = 0;
   const thud = (f, v, l) => tone((x, t, a) => { const o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + l); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(g); g.connect(a.m); o.start(t); o.stop(t + l + .02); }), clank = v => { tone((x, t, a) => { for (const f of [1240, 2310, 3370]) { const o = x.createOscillator(), g = x.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v / (f / 900), t); g.gain.exponentialRampToValueAtTime(.0008, t + .22); o.connect(g); g.connect(a.m); o.start(t); o.stop(t + .24); } }); };
 

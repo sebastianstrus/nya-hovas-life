@@ -25,7 +25,7 @@ let bad=0,cl=0,mn=9;let r=5;const R=()=>(r=(r*16807)%2147483647)/2147483647;for(
 g.key('KeyC');sim(3);o.eyes=Math.hypot(g.cam.position.x-me.x,g.cam.position.z-me.z);g.key('KeyC');
 g.key('KeyR');sim(4);o.home=toL(me.x,me.z).map(v=>+v.toFixed(1));{const w=toW(11,-10.4);me.x=w[0];me.z=w[1];sim(2)}
 /* let the fade of the way in end first */await new Promise(r=>setTimeout(r,500));g.key('KeyE');for(let i=0;i<40&&g.GYM.on;i++)await new Promise(r=>setTimeout(r,200));g.sim(.001);o.off=!g.GYM.on;o.outAt=[me.x-DOOR[0],me.z-DOOR[1],me.y].map(v=>+v.toFixed(1));o.after=light();o.vis=B.G.visible;
-/* leaving the game from inside, and F */ g.GYM.enter(true);sim(3);g.begin('free');sim(3);o.quit=[g.GYM.on,g.W.on,g.cam.layers.mask,+(g.c.y).toFixed(0)];g.begin('walk');sim(2);return o}"""
+/* leaving the game from inside, and F */ g.GYM.enter(true);sim(3);o.rainIn=[];g.S.traverse(q=>{if(q.isMesh&&q.layers.mask&2)for(let p=q;;p=p.parent){if(!p){for(const m of [].concat(q.material))if(m.isMeshStandardMaterial&&!('DRY' in (m.defines||{})))o.rainIn.push(q.name||q.geometry.type);break}if(!p.visible)break}});g.begin('free');sim(3);o.quit=[g.GYM.on,g.W.on,g.cam.layers.mask,+(g.c.y).toFixed(0)];g.begin('walk');sim(2);return o}"""
 
 with sync_playwright() as p:
     b, g = harness.open_game(p) if hasattr(harness, 'open_game') else (None, None)
@@ -45,4 +45,5 @@ with sync_playwright() as p:
     assert o['home'] == [9.1, -10.3] and o['off'] and not o['vis'] and max(map(abs, o['outAt'][:2])) < 2 and o['outAt'][2] > 30
     assert all(abs(u - v) < .02 for u, v in zip(o['before'], o['after'])), (o['before'], o['after'])
     assert o['quit'][0] is False and o['quit'][1] is False and o['quit'][2] == 1 and o['quit'][3] > 25 and not errs, errs
+    assert o['rainIn'] == [], ('rain or snow on things indoors', o['rainIn'])
 print('gym ok')
