@@ -25,5 +25,7 @@ with sync_playwright() as p:
   for x0,x1 in((-122,-135),(-135,-150),(-152,-166),(-166,-176)):
     r=g.evaluate(D,[mid(x0),mid(x1)]);ok('nothing stands in the way on the lower path %d'%x0,r[0]<1.6,r)
   r=g.evaluate(D,[[-108.5,335.5],[-114,343]]);ok('a car comes out of the side street over the crossing',r[0]<1.6,r)
+  r=g.evaluate("""()=>{const g=window.__g,m=new g.T.Matrix4(),o=[];for(const[v]of g.vegCh){if(!v.isInstancedMesh)continue;for(let i=0;i<v.count;i++){v.getMatrixAt(i,m);const e=m.elements,x=e[12]+v.position.x,z=e[14]+v.position.z;if(Math.hypot(e[4],e[5],e[6])>.05&&e[13]+v.position.y-g.gy(x,z)>.45)o.push([x|0,z|0])}}return o}""");ok('no tree anywhere stands in the air',r==[],r[:9])
+  r=g.evaluate("""()=>{const g=window.__g,R=new g.T.Raycaster(),ms=[],bad=[];R.layers.enableAll();g.S.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.geometry.attributes.position){m.geometry.boundingSphere||m.geometry.computeBoundingSphere();const b=m.geometry.boundingSphere;if(Math.hypot(b.center.x-60,b.center.z-630)<b.radius+130)ms.push(m)}});for(let z=540;z<728;z+=6)for(const x of[40,50,57,59,61,61.8,62.3,64,68]){const y=g.gy(x,z);R.set(new g.T.Vector3(x,y+2.5,z),new g.T.Vector3(0,-1,0));R.far=6;if(!ms.some(m=>{const k=[];try{m.raycast(R,k)}catch{}return k.length}))bad.push([x,z])}let step=0;for(let z=545;z<725;z+=4)step=Math.max(step,Math.abs(g.gy(61.6,z)-g.gy(62.4,z)));return[bad,step]}""");ok('the ground behind the street has no hole and no step',r[0]==[] and r[1]<.8,r)
   b.close()
 print(len(bad),'failed');sys.exit(1 if bad else 0)
