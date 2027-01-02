@@ -4,7 +4,7 @@
 import * as T from 'three';
 const { sin, cos, min, max, hypot, floor, PI, random } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-export function createWade({ S, touch, skyU, skyGL, sun, surface, shot, audio, muted, W, night, sea, ear, car }) {
+export function createWade({ S, touch, skyU, skyGL, sun, surface, shot, audio, muted, W, night, sea, ear, car, murk, wheels }) {
   /* ---- rings: a packet of waves runs outwards; the picture bends the sky the way the slope of the water would ---- */
   const N = touch ? 48 : 110, geo = new T.PlaneGeometry(2, 2).rotateX(-PI / 2), dat = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4), pos = new T.InstancedBufferAttribute(new Float32Array(N * 3), 3); dat.usage = pos.usage = T.DynamicDrawUsage; geo.setAttribute('dat', dat); geo.setAttribute('at', pos);
   const u = { ...skyU, sunC: { value: new T.Color() } }, mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: u,
@@ -79,19 +79,19 @@ f*=mix(.95-.55*b*b2,.8*(1.-b)+.25*(1.-b2),smoothstep(.0,.7,k));f*=(1.-k)*(1.-k*.
 
   /* ---- a car in the water. o: x, y (the road under the wheels), z, h, vx, vz ---- */
   let hiss = null; const wash = p => { const a = audio(); if (!a) return; if (!hiss || hiss.a !== a) { if (p <= 0) return; const x = a.x, s = x.createBufferSource(), f = x.createBiquadFilter(), h = x.createBiquadFilter(), g = x.createGain(); s.buffer = a.nb; s.loop = true; f.type = 'lowpass'; h.type = 'highpass'; h.frequency.value = 260; g.gain.value = 0; s.connect(f); f.connect(h); h.connect(g); g.connect(a.m); s.start(); hiss = { a, x, f, g }; } const v = muted() ? 0 : p; hiss.g.gain.setTargetAtTime(v * .55, hiss.x.currentTime, v > hiss.v ? .05 : .16); hiss.f.frequency.setTargetAtTime(900 + 3200 * v, hiss.x.currentTime, .08); hiss.v = v; };
-  const AX = 1.35, HW = .95, drive = (o, id, dt, mine) => {
+  const ring0 = ring, foam0 = foam, drops0 = drops, drive = (o, id, dt, mine) => { const [AX, HW] = mine && wheels?.() || [1.35, .95]; /* a quad is light: smaller waves and finer spray; in a puddle there is no room for rings and no foam */ const lt = AX < 1, pd = lt && murk() > .5, sm = lt ? .2 : 1, ring = (x, y, z, s, l, t) => { if (!pd) return ring0(x, y, z, s * sm, l * (lt ? .8 : 1), t); if (random() < .5) ring0(x, y, z, .22, .45, t); }, foam = (x, y, z, s, l) => { if (!pd) foam0(x, y, z, s * (lt ? .45 : 1), l * (lt ? .7 : 1)); }, drops = (x, y, z, n, a, b, c, e, g = 1) => drops0(x, y, z, n, a, b, c * (pd ? .6 : 1), e, g * (lt ? .5 : 1));
     let q = seen.get(id); if (!q) seen.set(id, q = { in: false, d: 0, t: 0, s: 0, wet: 0 }); const h = o.h, s = sin(h), k = cos(h), v = hypot(o.vx, o.vz), p = clamp(v / 13, 0, 1.25), fw = o.vx * s + o.vz * k < 0 ? -1 : 1, near = mine ? 1 : clamp(1 - hypot(o.x - ear().x, o.z - ear().z) / 60, 0, 1);
     const wh = []; let dp = 0; if (!(o.air > .05)) for (const a of [AX, -AX]) for (const e of [1, -1]) { const x = o.x + s * a + k * e * HW, z = o.z + k * a - s * e * HW, f = surface(x, z), d = f ? f.y - o.y : 0; if (d > .03 && d < 2) { wh.push({ x, z, y: sea(x, z) ?? f.y, e, front: a * fw > 0, d }); dp = max(dp, d); } }
     const n = touch ? .4 : 1, R = () => random() - .5;
     if (!wh.length) { if (q.in) { q.in = false; q.wet = 2.5; } /* water runs off it on the bank */ if (q.wet > 0) { q.wet -= dt; if (random() < q.wet * 14 * n * dt) fly(o.x + k * R() * 1.8 + s * R() * 3.8, o.y + .35 + random() * .3, o.z - s * R() * 1.8 + k * R() * 3.8, o.vx * .6 + R() * .4, 0, o.vz * .6 + R() * .4, .3, .012); } return 0; }
     const deep = clamp(dp / .45, .25, 1), any = wh[0];
     /* in it goes */
-    if (!q.in) { q.in = true; const e = .35 + p * .9; for (const w of wh) { ring(w.x, w.y, w.z, 1 + e, 2.2 + p); drops(w.x, w.y, w.z, Math.round((14 + 110 * p) * n), o.vx * .45, o.vz * .45, 1.4 + 5 * p, .8 + 3.2 * p, 1.5); } for (let i = 0; i < 9 * p; i++) mist(any.x + R() * 2, any.y, any.z + R() * 2, o.vx * .4 + R() * 3, o.vz * .4 + R() * 3, 1.6); if (near > .03) { splash(min(1.6, e * 1.3) * near, dp); if (v > 3) { shot('lowpass', 700, .7, min(1, v * .06) * near, .55); shot('highpass', 1800, .6, min(.6, v * .04) * near, .7); } } }
+    if (!q.in) { q.in = true; const e = .35 + p * .9; for (const w of wh) { ring(w.x, w.y, w.z, 1 + e, 2.2 + p); drops(w.x, w.y, w.z, Math.round((14 + 110 * p) * n), o.vx * .45, o.vz * .45, 1.4 + 5 * p, .8 + 3.2 * p, 1.5); } for (let i = 0; i < (AX < 1 ? 3 : 9) * p; i++) mist(any.x + R() * 2, any.y, any.z + R() * 2, o.vx * .4 + R() * 3, o.vz * .4 + R() * 3, 1.6); if (near > .03) { splash(min(1.6, e * 1.3) * near, dp); if (v > 3) { shot('lowpass', 700, .7, min(1, v * .06) * near, .55); shot('highpass', 1800, .6, min(.6, v * .04) * near, .7); } } }
     if (v > .4) {
       q.d += v * dt; q.s += dt;
       /* sheets of water from every wheel, outwards and up; the back wheels also throw it up behind */
-      for (const w of wh) { let c = (w.front ? 420 : 270) * p * deep * n * dt + random(); for (; c >= 1; c--) { const u = (.35 + .65 * random()) * p, out = (1.2 + 4.6 * u) * w.e, bk = w.front ? .55 : .12, up = (.7 + 4.6 * u * (.45 + .55 * random())) * (.55 + .45 * deep); fly(w.x + k * w.e * .1 + s * R() * .7, w.y + .02, w.z - s * w.e * .1 + k * R() * .7, o.vx * bk + k * out + R() * .8, up, o.vz * bk - s * out + R() * .8, up / 5.2 + .12, .004 + random() ** 2 * .013 * (.6 + p)); }
-        if (p > .3 && random() < 34 * p * n * dt) mist(w.x, w.y + .1, w.z, o.vx * .35 + k * w.e * 2 * p, o.vz * .35 - s * w.e * 2 * p, 1 + p); }
+      for (const w of wh) { let c = (w.front ? 420 : 270) * p * deep * n * dt + random(); for (; c >= 1; c--) { const u = (.35 + .65 * random()) * p, out = (1.2 + 4.6 * u) * w.e, bk = w.front ? .55 : .12, up = (.7 + 4.6 * u * (.45 + .55 * random())) * (.55 + .45 * deep); fly(w.x + k * w.e * .1 + s * R() * .7, w.y + .02, w.z - s * w.e * .1 + k * R() * .7, o.vx * bk + k * out + R() * .8, up, o.vz * bk - s * out + R() * .8, up / 5.2 + .12, .004 + random() ** 2 * .013 * (.6 + p) * (lt ? .5 : 1)); }
+        if (p > .3 && random() < (AX < 1 ? 9 : 34) * p * n * dt) mist(w.x, w.y + .1, w.z, o.vx * .35 + k * w.e * 2 * p, o.vz * .35 - s * w.e * 2 * p, 1 + p); }
       if (q.d > .55 + p * .5) { q.d = 0; q.ix = (q.ix || 0) + 1;
         /* the nose pushes a wave ahead of it, the sides part the water, and it closes white behind the car */
         const nose = 2.1 * fw, S1 = surface(o.x + s * nose, o.z + k * nose); if (S1 && S1.y > o.y) ring(o.x + s * nose, sea(o.x + s * nose, o.z + k * nose) ?? S1.y, o.z + k * nose, .7 + p * .9, 2 + p);
@@ -102,10 +102,11 @@ f*=mix(.95-.55*b*b2,.8*(1.-b)+.25*(1.-b2),smoothstep(.0,.7,k));f*=(1.-k)*(1.-k*.
   };
 
   const X = { surface, ring, drops, splash, depth: 0, n: 0, car: 0, get flying() { return till > clock; }, get foaming() { return fTill > clock; } };
+  let mk = 0; const mud = new T.Color();
   X.step = dt => {
     clock += dt; du.now.value = clock; const E = ear(), c = car(); W.wet = 0; if (W.on) X.depth = W.wet = at(W.me, 'me', dt, true); else X.depth = 0; const was = X.car; X.car = c ? drive(c, 'car', dt, true) : 0; if (was && !X.car) wash(0);
     for (const [id, p] of W.P.pals) if (hypot(p.x - E.x, p.z - E.z) < 60) { if (p.m === 'w') at(p, id, dt); else if (p.m === 'd') { const v = p.v || 0; drive({ x: p.x, y: p.y, z: p.z, h: p.h, vx: sin(p.h) * v, vz: cos(p.h) * v }, id + 'd', dt); } } if (W.on) W.P.kids.forEach((k, i) => at(k, 'k' + i, dt)); W.herd?.().forEach((o, i) => { if (hypot(o.x - E.x, o.z - E.z) < 60) at(o, 'h' + i, dt); });
-    if (dirty) { dirty = false; for (const a of ats) a.needsUpdate = true; } dm.visible = till > clock; fm.visible = fTill > clock; if (dm.visible || fm.visible) { if (night()) du.tint.value.setRGB(.30, .35, .42); else du.tint.value.setRGB(.84, .91, .94); }
+    if (dirty) { dirty = false; for (const a of ats) a.needsUpdate = true; } dm.visible = till > clock; fm.visible = fTill > clock; if (dm.visible || fm.visible) { if (night()) du.tint.value.setRGB(.30, .35, .42); else du.tint.value.setRGB(.84, .91, .94); mk += ((+murk?.() || 0) - mk) * Math.min(1, dt * 6); if (mk > .02) du.tint.value.multiply(mud.setRGB(1 - .62 * mk, 1 - .73 * mk, 1 - .82 * mk)); }
     if (seen.size > 40) seen.clear(); let any = 0; for (let i = 0; i < N; i++) { const q = L[i]; if (q.l <= 0) continue; q.t += dt; if (q.t >= q.l) { q.l = 0; dat.setY(i, 0); any++; continue; } any++; if (q.t >= 0) { const f = 1 - q.t / q.l; dat.setX(i, q.t); dat.setY(i, q.s * f * f ** .4 * min(1, .35 + q.t * 9)); } }
     X.n = any; mesh.visible = any > 0; if (any) { dat.needsUpdate = pos.needsUpdate = true; u.sunC.value.copy(sun.color).multiplyScalar(sun.intensity); }
   };
