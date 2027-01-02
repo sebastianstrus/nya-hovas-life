@@ -99,7 +99,7 @@ The [version on claude.ai](https://claude.ai/artifact/9uzhyDK3MuVV2rga2rE2EE) us
 | `js/skall.js` | Hovåsmotet with its four slip roads and the bridge, and the houses on Skalldalsvägen |
 | `js/skallrow.js` | The long black row on Skalldalsvägen: garage and balconies in front, twelve front doors at the back |
 | `js/airfield.js`, `js/plane.js` | Nya Hovås flygplats in the wood south of Oxsjön, and its five aeroplanes: how they look, fly and sound (`js/heli.js` keeps all flying machines) |
-| `js/skog.js`, `js/quad.js`, `js/ridequad.js` | Hovås Quadpark north of Oxsjön: the track of 4.2 km with everything that stands along it, the five quads (driven by `js/moto.js`), and Freja's lap |
+| `js/skog.js`, `js/quad.js`, `js/quadway.js`, `js/ridequad.js` | Hovås Quadpark north of Oxsjön: the track of 4.2 km with everything that stands along it, the five quads (driven by `js/moto.js`), arrows that show which way to ride, and Freja's lap |
 | `js/crossing.js` | Where people cross: the zebras, the signalled junction by ICA, when a walker may step off the kerb and when a car has to stop |
 | `js/bassas.js` | The two bus stops called Bassås on Billdalsvägen |
 | `js/krog.js` | The upper end of Krogabäcksvägen: kerbs, footway and parking along the street |
